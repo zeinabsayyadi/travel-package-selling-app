@@ -1,0 +1,63 @@
+# Travel Platform
+
+Full-stack TypeScript monorepo for a Persian travel booking and tourism
+marketplace. Phase 1 establishes the workspace, NestJS database connection, and
+relational PostgreSQL schema. Customer and administration workflows are not
+implemented yet.
+
+## Requirements
+
+- Node.js 24.18.0 (see `.nvmrc`)
+- pnpm 12.23.0 (the pinned package manager)
+
+With Corepack enabled, run `corepack pnpm install` to install dependencies.
+Then copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL`
+before starting the API or running Prisma commands. See
+[docs/DATABASE.md](docs/DATABASE.md) for the PostgreSQL setup.
+Use `corepack pnpm <command>` for the commands below.
+
+## Run applications
+
+```sh
+corepack pnpm dev:web
+corepack pnpm dev:api
+```
+
+The Next.js app runs on `http://localhost:3000`. The NestJS app runs on
+`http://localhost:3001` by default; set `PORT` to override it.
+
+## Quality and builds
+
+```sh
+corepack pnpm build
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm format
+corepack pnpm format:check
+```
+
+Database commands:
+
+```sh
+corepack pnpm db:generate
+corepack pnpm db:validate
+corepack pnpm db:migrate
+corepack pnpm db:seed
+corepack pnpm db:status
+corepack pnpm test:db
+```
+
+## Repository layout
+
+```text
+apps/
+  api/       NestJS REST server
+  web/       Next.js frontend
+packages/
+  shared/    Shared TypeScript package
+docs/        Project documentation
+```
+
+See [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) for pinned versions and
+compatibility notes, and [docs/DATABASE.md](docs/DATABASE.md) for the current
+schema, money representation, migration workflow, and database limitations.

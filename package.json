@@ -1,0 +1,31 @@
+{
+  "name": "travel-platform",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.18.0"
+  },
+  "scripts": {
+    "dev:web": "corepack pnpm@12.23.0 --filter @travel-platform/web dev",
+    "dev:api": "corepack pnpm@12.23.0 --filter @travel-platform/api start:dev",
+    "db:generate": "corepack pnpm@12.23.0 --filter @travel-platform/api db:generate",
+    "db:validate": "corepack pnpm@12.23.0 --filter @travel-platform/api db:validate",
+    "db:migrate": "corepack pnpm@12.23.0 --filter @travel-platform/api db:migrate",
+    "db:deploy": "corepack pnpm@12.23.0 --filter @travel-platform/api db:deploy",
+    "db:seed": "corepack pnpm@12.23.0 --filter @travel-platform/api db:seed",
+    "db:status": "corepack pnpm@12.23.0 --filter @travel-platform/api db:status",
+    "test:db": "corepack pnpm@12.23.0 --filter @travel-platform/api test:db",
+    "db:studio": "corepack pnpm@12.23.0 --filter @travel-platform/api db:studio",
+    "build": "corepack pnpm@12.23.0 --filter @travel-platform/shared build && corepack pnpm@12.23.0 --filter @travel-platform/web build && corepack pnpm@12.23.0 --filter @travel-platform/api build",
+    "lint": "corepack pnpm@12.23.0 --filter @travel-platform/web lint && corepack pnpm@12.23.0 --filter @travel-platform/api lint && corepack pnpm@12.23.0 --filter @travel-platform/shared lint",
+    "typecheck": "corepack pnpm@12.23.0 --filter @travel-platform/web typecheck && corepack pnpm@12.23.0 --filter @travel-platform/api typecheck && corepack pnpm@12.23.0 --filter @travel-platform/shared typecheck",
+    "format": "prettier --write \"apps/**/*.{js,mjs,ts,tsx,json,css,md}\" \"packages/**/*.{js,mjs,ts,tsx,json,css,md}\" \"docs/**/*.md\" \"*.{json,md,yaml,yml}\"",
+    "format:check": "prettier --check \"apps/**/*.{js,mjs,ts,tsx,json,css,md}\" \"packages/**/*.{js,mjs,ts,tsx,json,css,md}\" \"docs/**/*.md\" \"*.{json,md,yaml,yml}\""
+  },
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

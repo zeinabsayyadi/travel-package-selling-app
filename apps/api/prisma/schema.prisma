@@ -1,0 +1,412 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProviderStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum PackageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ProductType {
+  TRIP_PACKAGE
+  FLIGHT
+  ACCOMMODATION
+  ACTIVITY
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PackageComponentType {
+  FLIGHT
+  ACCOMMODATION
+  MEAL
+  TRANSPORT
+  ACTIVITY
+  OTHER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum FulfillmentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  CANCELLED
+  COMPLETED
+}
+
+model Provider {
+  id          String             @id @default(uuid()) @db.Uuid
+  displayName String             @db.VarChar(160)
+  slug        String             @unique @db.VarChar(180)
+  description String?            @db.Text
+  status      ProviderStatus     @default(PENDING)
+  packages    TravelPackage[]
+  products    Product[]
+  components  PackageComponent[]
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+}
+
+model Traveler {
+  id        String    @id @default(uuid()) @db.Uuid
+  fullName  String    @db.VarChar(160)
+  email     String?   @unique @db.VarChar(254)
+  phone     String?   @unique @db.VarChar(32)
+  bookings  Booking[]
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  fullName     String     @db.VarChar(160)
+  email        String?    @unique @db.VarChar(254)
+  phone        String?    @unique @db.VarChar(32)
+  passwordHash String?    @db.VarChar(255)
+  status       UserStatus @default(ACTIVE)
+  roles        UserRole[]
+  carts        Cart[]
+  orders       Order[]
+  bookings     Booking[]
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique @db.VarChar(80)
+  description String?          @db.Text
+  users       UserRole[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique @db.VarChar(120)
+  description String?          @db.Text
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId  String   @db.Uuid
+  roleId  String   @db.Uuid
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role    Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  addedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Destination {
+  id          String               @id @default(uuid()) @db.Uuid
+  name        String               @db.VarChar(160)
+  slug        String               @unique @db.VarChar(180)
+  province    String?              @db.VarChar(160)
+  description String?              @db.Text
+  packages    PackageDestination[]
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+}
+
+model TravelPackage {
+  id           String               @id @default(uuid()) @db.Uuid
+  providerId   String               @db.Uuid
+  title        String               @db.VarChar(180)
+  slug         String               @db.VarChar(180)
+  description  String?              @db.Text
+  durationDays Int
+  priceAmount  BigInt
+  currencyCode String               @db.Char(3)
+  status       PackageStatus        @default(DRAFT)
+  provider     Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destinations PackageDestination[]
+  itinerary    ItineraryDay[]
+  bookings     Booking[]
+  productId    String?              @unique @db.Uuid
+  product      Product?             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  components   PackageComponent[]
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@unique([providerId, slug])
+  @@index([status, createdAt])
+}
+
+model Product {
+  id                   String                @id @default(uuid()) @db.Uuid
+  providerId           String                @db.Uuid
+  type                 ProductType
+  title                String                @db.VarChar(180)
+  slug                 String                @db.VarChar(180)
+  description          String?               @db.Text
+  status               ProductStatus         @default(DRAFT)
+  supplierCostAmount   BigInt?
+  supplierCostCurrency String?               @db.Char(3)
+  sellingPriceAmount   BigInt
+  sellingCurrencyCode  String                @db.Char(3)
+  provider             Provider              @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  travelPackage        TravelPackage?
+  flight               FlightDetails?
+  accommodation        AccommodationDetails?
+  activity             ActivityDetails?
+  cartItems            CartItem[]
+  orderItems           OrderItem[]
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
+  archivedAt           DateTime?             @db.Timestamptz(3)
+
+  @@unique([providerId, slug])
+  @@index([type, status, createdAt])
+}
+
+model FlightDetails {
+  productId       String  @id @db.Uuid
+  airline         String  @db.VarChar(160)
+  originCode      String  @db.Char(3)
+  destinationCode String  @db.Char(3)
+  cabinClass      String? @db.VarChar(40)
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model AccommodationDetails {
+  productId    String  @id @db.Uuid
+  propertyName String  @db.VarChar(180)
+  lodgingType  String? @db.VarChar(80)
+  starRating   Int?
+  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model ActivityDetails {
+  productId       String  @id @db.Uuid
+  activityType    String  @db.VarChar(100)
+  durationMinutes Int?
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model PackageComponent {
+  id                   String               @id @default(uuid()) @db.Uuid
+  packageId            String               @db.Uuid
+  providerId           String?              @db.Uuid
+  componentType        PackageComponentType
+  title                String               @db.VarChar(180)
+  description          String?              @db.Text
+  position             Int
+  supplierCostAmount   BigInt?
+  supplierCurrencyCode String?              @db.Char(3)
+  sellingAmount        BigInt
+  sellingCurrencyCode  String               @db.Char(3)
+  package              TravelPackage        @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  provider             Provider?            @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@unique([packageId, position])
+  @@index([providerId, componentType])
+}
+
+model PackageDestination {
+  packageId     String        @db.Uuid
+  destinationId String        @db.Uuid
+  position      Int
+  package       TravelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  destination   Destination   @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, destinationId])
+  @@unique([packageId, position])
+  @@index([destinationId])
+}
+
+model ItineraryDay {
+  id          String        @id @default(uuid()) @db.Uuid
+  packageId   String        @db.Uuid
+  dayNumber   Int
+  title       String        @db.VarChar(180)
+  description String?       @db.Text
+  package     TravelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, dayNumber])
+}
+
+model Booking {
+  id                String            @id @default(uuid()) @db.Uuid
+  travelerId        String            @db.Uuid
+  packageId         String            @db.Uuid
+  status            BookingStatus     @default(PENDING)
+  guestCount        Int               @default(1)
+  quotedTotal       BigInt
+  currencyCode      String            @db.Char(3)
+  userId            String?           @db.Uuid
+  orderItemId       String?           @unique @db.Uuid
+  fulfillmentStatus FulfillmentStatus @default(PENDING)
+  user              User?             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  orderItem         OrderItem?        @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  traveler          Traveler          @relation(fields: [travelerId], references: [id], onDelete: Restrict)
+  travelPackage     TravelPackage     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  guests            BookingGuest[]
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([travelerId, createdAt])
+  @@index([packageId, status])
+}
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId])
+}
+
+model CartItem {
+  id              String   @id @default(uuid()) @db.Uuid
+  cartId          String   @db.Uuid
+  productId       String   @db.Uuid
+  quantity        Int      @default(1)
+  selectedDetails Json?
+  cart            Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+}
+
+model Order {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  status       OrderStatus @default(PENDING)
+  totalAmount  BigInt
+  currencyCode String      @db.Char(3)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items        OrderItem[]
+  payments     Payment[]
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id                   String      @id @default(uuid()) @db.Uuid
+  orderId              String      @db.Uuid
+  productId            String?     @db.Uuid
+  productType          ProductType
+  productTitleSnapshot String      @db.VarChar(180)
+  productSnapshot      Json
+  quantity             Int         @default(1)
+  unitPriceAmount      BigInt
+  supplierCostAmount   BigInt?
+  currencyCode         String      @db.Char(3)
+  lineTotalAmount      BigInt
+  order                Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product              Product?    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  booking              Booking?
+  createdAt            DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id           String        @id @default(uuid()) @db.Uuid
+  orderId      String        @db.Uuid
+  amount       BigInt
+  currencyCode String        @db.Char(3)
+  status       PaymentStatus @default(PENDING)
+  provider     String        @db.VarChar(80)
+  providerRef  String?       @db.VarChar(200)
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([orderId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SiteSetting {
+  key       String   @id @db.VarChar(100)
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Banner {
+  id        String    @id @default(uuid()) @db.Uuid
+  title     String    @db.VarChar(180)
+  imageUrl  String    @db.Text
+  targetUrl String?   @db.Text
+  position  Int
+  isActive  Boolean   @default(false)
+  startsAt  DateTime? @db.Timestamptz(3)
+  endsAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([isActive, position])
+}
+
+model BookingGuest {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @db.Uuid
+  fullName  String   @db.VarChar(160)
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId])
+}

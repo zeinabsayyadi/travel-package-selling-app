@@ -1,0 +1,16 @@
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+.env
+.env.*
+!.env.example
+
+apps/api/src/generated/prisma/
+apps/api/.seed-build/
+apps/api/.test-build/

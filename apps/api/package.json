@@ -1,0 +1,39 @@
+{
+  "name": "@travel-platform/api",
+  "version": "0.0.1",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate && nest build",
+    "start": "prisma generate && nest start",
+    "start:dev": "prisma generate && nest start --watch",
+    "start:prod": "node dist/main.js",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma generate && tsc --project tsconfig.seed.json && prisma db seed",
+    "db:status": "prisma migrate status",
+    "db:studio": "prisma studio",
+    "test:db": "prisma generate && tsc --project tsconfig.test.json && node --env-file=.env --test .test-build/test/database.integration.test.js .test-build/test/bigint-serialization.test.js",
+    "lint": "eslint src test prisma.config.ts prisma/seed.ts",
+    "typecheck": "prisma generate && tsc --noEmit && tsc --project tsconfig.seed.json --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.4",
+    "prisma": "7.10.1"
+  }
+}

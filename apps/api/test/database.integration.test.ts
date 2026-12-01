@@ -70,6 +70,8 @@ test('database prevents purchased order item snapshots from changing', async () 
           productSnapshot: { title: 'Purchased snapshot' },
           quantity: 1,
           unitPriceAmount: 12500n,
+          supplierCostAmount: 5000n,
+          supplierCostCurrencyCode: 'USD',
           lineTotalAmount: 12500n,
           currencyCode: 'TOM',
         },

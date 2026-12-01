@@ -59,8 +59,9 @@ the deployment environment, not source control.
   preserves display order.
 - `Cart` and `CartItem` persist customer selections. `Order` and `OrderItem`
   store purchases separately; order items keep a product and component snapshot
-  so later catalog changes do not rewrite history. A database trigger rejects
-  changes or deletes to a purchased item's snapshot and price fields.
+  so later catalog changes do not rewrite history. Sale and supplier-cost
+  amounts have separate currency codes. A database trigger rejects changes or
+  deletes to a purchased item's snapshot and monetary fields.
 - `Booking` retains the earlier traveler/package relationship and can also link
   to a user and order item. Fulfillment status is separate from payment status.
   `Payment` stores payment attempts and provider references, but no payment

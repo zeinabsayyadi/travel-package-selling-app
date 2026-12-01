@@ -344,21 +344,22 @@ model Order {
 }
 
 model OrderItem {
-  id                   String      @id @default(uuid()) @db.Uuid
-  orderId              String      @db.Uuid
-  productId            String?     @db.Uuid
-  productType          ProductType
-  productTitleSnapshot String      @db.VarChar(180)
-  productSnapshot      Json
-  quantity             Int         @default(1)
-  unitPriceAmount      BigInt
-  supplierCostAmount   BigInt?
-  currencyCode         String      @db.Char(3)
-  lineTotalAmount      BigInt
-  order                Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  product              Product?    @relation(fields: [productId], references: [id], onDelete: Restrict)
-  booking              Booking?
-  createdAt            DateTime    @default(now()) @db.Timestamptz(3)
+  id                       String      @id @default(uuid()) @db.Uuid
+  orderId                  String      @db.Uuid
+  productId                String?     @db.Uuid
+  productType              ProductType
+  productTitleSnapshot     String      @db.VarChar(180)
+  productSnapshot          Json
+  quantity                 Int         @default(1)
+  unitPriceAmount          BigInt
+  supplierCostAmount       BigInt?
+  supplierCostCurrencyCode String?     @db.Char(3)
+  currencyCode             String      @db.Char(3)
+  lineTotalAmount          BigInt
+  order                    Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product                  Product?    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  booking                  Booking?
+  createdAt                DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([orderId])
   @@index([productId])

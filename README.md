@@ -3,9 +3,10 @@
 Full-stack TypeScript monorepo for a Persian travel booking and tourism
 marketplace. Phase 1 established the workspace and relational PostgreSQL
 schema. Phase 2 added authentication and role-based authorization. Phase 3
-adds destination, supplier, product, and trip-package catalogue APIs. Customer
-checkout, orders, payment processing, supplier access, and frontend marketplace
-flows remain future work.
+adds destination, supplier, product, and trip-package catalogue APIs. Phase 4
+provides a Persian RTL storefront for browsing destinations and published
+products. Customer checkout, orders, payment processing, supplier self-service,
+and other commerce workflows remain future work.
 
 ## Requirements
 
@@ -28,6 +29,8 @@ corepack pnpm dev:api
 
 The Next.js app runs on `http://localhost:3000`. The NestJS app runs on
 `http://localhost:3001` by default; set `PORT` to override it.
+The storefront calls the API using `API_BASE_URL`; copy
+`apps/web/.env.example` to `apps/web/.env.local` if the API is hosted elsewhere.
 
 ## Quality and builds
 
@@ -71,3 +74,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/API_CATALOG.md](docs/API_CATALOG.md), and
 [docs/ROADMAP.md](docs/ROADMAP.md) for the application boundaries, catalogue
 model, current REST routes, and remaining phases.
+See [docs/FRONTEND_DESIGN.md](docs/FRONTEND_DESIGN.md) for the storefront design
+tokens, RTL conventions, API integration, and money/date presentation rules.

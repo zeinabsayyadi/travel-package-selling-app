@@ -45,8 +45,9 @@ adapter boundary.
 
 ## Current boundaries
 
-The API supports catalog administration and public browsing. It does not
+The API supports catalog administration and public browsing. The Next.js
+storefront consumes the public catalogue endpoints. The application does not
 implement cart checkout, order placement, payment processing, booking
-fulfillment, supplier self-service, or marketplace UI flows. Existing order,
-booking, and payment tables remain persistence foundations and are not exposed
-as Phase 3 business workflows.
+fulfillment, or supplier self-service. Existing order, booking, and payment
+tables remain persistence foundations and are not exposed as business
+workflows.

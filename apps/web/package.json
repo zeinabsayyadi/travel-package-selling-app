@@ -2,12 +2,14 @@
   "name": "@travel-platform/web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/api/*.test.ts src/lib/format/*.test.ts"
   },
   "dependencies": {
     "lucide-react": "1.84.0",

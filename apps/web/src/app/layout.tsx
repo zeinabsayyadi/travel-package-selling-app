@@ -3,8 +3,18 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'راه‌سفر | ایران را از راه قصه‌ها ببین',
-  description: 'بازاری برای کشف مقصدها و تجربه‌های محلی در ایران.',
+  title: {
+    default: 'راه‌سفر | پیدا کردن مسیر بعدی',
+    template: '%s | راه‌سفر',
+  },
+  description: 'مقصدها و سفرهای منتشرشده را ببینید، جست‌وجو کنید و با هم مقایسه کنید.',
+  openGraph: {
+    type: 'website',
+    locale: 'fa_IR',
+    siteName: 'راه‌سفر',
+    title: 'راه‌سفر | پیدا کردن مسیر بعدی',
+    description: 'مقصدها و سفرهای منتشرشده را ببینید و مسیر بعدی‌تان را پیدا کنید.',
+  },
   icons: {
     icon: '/icon.svg',
     apple: '/apple-touch-icon.png',

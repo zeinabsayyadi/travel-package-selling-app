@@ -1,121 +1,239 @@
-import { ArrowUpLeft, Compass, MapPin } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowDownLeft, ArrowLeft, ArrowUpLeft, MapPin, Search } from 'lucide-react';
+import { SiteHeader } from '@/components/layout/site-header';
+import { SiteFooter } from '@/components/layout/site-footer';
+import { DestinationCard } from '@/components/destinations/destination-card';
+import { ProductCard } from '@/components/products/product-card';
+import { EmptyState, ErrorState, InlineApiNote } from '@/components/ui/feedback';
+import { SectionHeading } from '@/components/ui/section-heading';
+import { getDestinations, getProducts } from '@/lib/api/client';
 
-function ZagrosIllustration() {
+export const dynamic = 'force-dynamic';
+
+const categories = [
+  {
+    title: 'بسته‌های سفر',
+    subtitle: 'چند روز، چند تجربه',
+    type: 'TRIP_PACKAGE',
+    number: '۰۱',
+    shape: 'category-packages',
+  },
+  {
+    title: 'پروازها',
+    subtitle: 'مسیر بعدی را پیدا کن',
+    type: 'FLIGHT',
+    number: '۰۲',
+    shape: 'category-flights',
+  },
+  {
+    title: 'اقامت',
+    subtitle: 'جایی برای مکث',
+    type: 'ACCOMMODATION',
+    number: '۰۳',
+    shape: 'category-stays',
+  },
+  {
+    title: 'تجربه‌ها',
+    subtitle: 'شهر را از نزدیک ببین',
+    type: 'ACTIVITY',
+    number: '۰۴',
+    shape: 'category-activities',
+  },
+];
+
+function HeroLandscape() {
   return (
-    <div className="landscape-panel" aria-label="تصویرسازی انتزاعی از کوهستان‌های ایران">
-      <svg
-        className="landscape"
-        viewBox="0 0 760 640"
-        role="img"
-        aria-labelledby="landscape-title"
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <title id="landscape-title">کوهستان و راهی میان دره</title>
-        <defs>
-          <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#92c6b8" />
-            <stop offset="1" stopColor="#d2d7a2" />
-          </linearGradient>
-          <linearGradient id="valley" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0" stopColor="#668e78" />
-            <stop offset="1" stopColor="#183e3c" />
-          </linearGradient>
-        </defs>
-        <rect width="760" height="640" fill="url(#sky)" />
-        <circle cx="548" cy="142" r="62" fill="#f3c76c" />
+    <div className="hero-art" aria-hidden="true">
+      <div className="hero-art-sun" />
+      <div className="hero-art-orbit orbit-one" />
+      <div className="hero-art-orbit orbit-two" />
+      <svg className="hero-landscape" viewBox="0 0 760 540" preserveAspectRatio="xMidYMid slice">
         <path
-          d="m0 376 105-119 53 53 116-154 89 128 76-94 95 112 74-82 152 156v264H0z"
-          fill="#789789"
+          d="M0 335 116 209l73 67 113-153 94 123 82-90 111 128 70-61 101 92v225H0z"
+          fill="#b7c8ae"
         />
         <path
-          d="m219 260 55-104 55 79-32-14-23 27-25-10-18 25zM432 289l82-99 86 103-48-25-33 23-38-27-27 28z"
-          fill="#e1e2c6"
-          opacity=".76"
-        />
-        <path d="m0 402 113-89 95 56 105-88 89 94 102-84 96 65 87-49 73 42v291H0z" fill="#527e6a" />
-        <path
-          d="M0 488c110-84 199-78 298-34 74 34 119 27 181-17 74-52 173-49 281-3v209H0z"
-          fill="url(#valley)"
+          d="m246 242 56-119 62 103-45-24-25 21-24-8-16 27zm234 4 80-91 74 105-47-24-28 18-34-22-21 22z"
+          fill="#f2eee0"
         />
         <path
-          d="M760 640H487c59-47 84-94 95-150 11-55 40-94 92-124-26 46-25 88-4 129 25 48 52 96 90 145z"
-          fill="#e7b961"
+          d="m0 367 130-99 94 63 128-87 101 82 110-71 93 66 64-35 40 27v227H0z"
+          fill="#718d75"
         />
-        <path d="M760 640H581c37-49 46-95 34-139 35 44 73 85 145 116z" fill="#f1d594" />
-        <path d="M0 541c104-49 193-43 276-3 42 21 73 48 101 102H0z" fill="#244f49" opacity=".58" />
+        <path
+          d="M0 440c121-92 228-87 325-37 93 48 152 33 230-18 77-50 139-52 205-32v197H0z"
+          fill="#28594d"
+        />
+        <path
+          d="M760 540H470c72-50 112-105 125-178 9-51 49-93 104-125-30 52-28 99 1 153 28 54 45 100 60 150z"
+          fill="#d68b62"
+        />
+        <path d="M760 540H573c40-47 46-93 32-142 35 42 79 82 155 108z" fill="#e6b684" />
+        <path d="M0 467c89-40 174-38 242 1 50 28 82 67 111 72H0z" fill="#214a42" />
       </svg>
-      <div className="landscape-caption">
-        <span className="caption-pin" aria-hidden="true">
-          <MapPin size={16} strokeWidth={1.8} />
-        </span>
-        <span>راهی در دل کوهستان</span>
+      <div className="hero-art-stamp">
+        <span>ایران</span>
+        <MapPin size={15} />
       </div>
-      <span className="landscape-index" aria-hidden="true">
-        ۳۵° ۴۲′ شمالی
-      </span>
+      <span className="hero-art-coordinate">نقشهٔ سفرهای پیش‌رو</span>
     </div>
   );
 }
 
-export default function Home() {
+export default async function HomePage() {
+  const [featuredDestinationsResult, productsResult] = await Promise.all([
+    getDestinations({ page: 1, pageSize: 8 }, true),
+    getProducts({ page: 1, pageSize: 8 }, true),
+  ]);
+  const destinationsResult =
+    featuredDestinationsResult.ok && featuredDestinationsResult.data.data.length
+      ? featuredDestinationsResult
+      : await getDestinations({ page: 1, pageSize: 8 });
+
   return (
-    <main className="site-shell">
-      <header className="topbar">
-        <a className="brand" href="#home" aria-label="راه‌سفر، صفحهٔ اصلی">
-          <span className="brand-mark" aria-hidden="true">
-            <Compass size={23} strokeWidth={1.7} />
-          </span>
-          <span className="brand-name">راه‌سفر</span>
-        </a>
-        <div className="build-status">
-          <span className="status-dot" aria-hidden="true" />
-          نسخهٔ آغازین
-        </div>
-      </header>
-
-      <section className="hero" id="home" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <p className="eyebrow">
-            <span className="eyebrow-line" aria-hidden="true" />
-            سفر ایرانی، از نگاه مردم همان‌جا
-          </p>
-          <h1 id="hero-title">
-            ایران را،
-            <br />
-            از راهِ قصه‌ها ببین.
-          </h1>
-          <p className="hero-description">
-            بازاری برای کشف مقصدها و تجربه‌های محلی؛ داریم مسیر را برای سفرهای تازه آماده می‌کنیم.
-          </p>
-          <a className="hero-link" href="#getting-ready">
-            با این مسیر آشنا شو
-            <ArrowUpLeft size={18} strokeWidth={2} aria-hidden="true" />
-          </a>
-          <div className="hero-footnote">
-            <span className="footnote-rule" aria-hidden="true" />
-            <span>هر سفر، از یک نگاه تازه شروع می‌شود.</span>
+    <>
+      <SiteHeader />
+      <main>
+        <section className="home-hero container" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <p className="eyebrow">
+              <span className="eyebrow-mark" /> مقصد بعدی‌ات را پیدا کن
+            </p>
+            <h1 id="hero-title">
+              سفر، از یک
+              <br />
+              <em>جای تازه</em> شروع می‌شود.
+            </h1>
+            <p className="hero-description">
+              مقصدها و سفرهای موجود را ببین، مقایسه کن و راه خودت را پیدا کن.
+            </p>
+            <form className="hero-search" action="/products" method="get" role="search">
+              <label className="search-query">
+                <span>دنبال چه سفری هستی؟</span>
+                <input name="search" type="search" placeholder="نام مقصد یا سفر" />
+              </label>
+              <label className="search-destination">
+                <span>نوع سفر</span>
+                <select name="type" defaultValue="">
+                  <option value="">همهٔ سفرها</option>
+                  <option value="TRIP_PACKAGE">بستهٔ سفر</option>
+                  <option value="FLIGHT">پرواز</option>
+                  <option value="ACCOMMODATION">اقامت</option>
+                  <option value="ACTIVITY">تجربه</option>
+                </select>
+              </label>
+              <button type="submit" aria-label="جست‌وجوی سفر">
+                <Search size={20} />
+                <span>جست‌وجو</span>
+              </button>
+            </form>
+            <div className="hero-footnote">
+              <span aria-hidden="true">↙</span> فقط گزینه‌های منتشرشده در فهرست سفرها نمایش داده
+              می‌شوند.
+            </div>
           </div>
-        </div>
-        <ZagrosIllustration />
-      </section>
+          <HeroLandscape />
+          <div className="hero-side-note" aria-hidden="true">
+            <span>راه‌سفر</span>
+            <i />
+          </div>
+        </section>
 
-      <section className="next-step" id="getting-ready" aria-labelledby="next-step-title">
-        <div className="next-step-mark" aria-hidden="true">
-          <MapPin size={20} strokeWidth={1.7} />
+        <section className="category-strip container" aria-label="دسته‌بندی سفرها">
+          {categories.map((category) => (
+            <Link
+              key={category.type}
+              className="category-item"
+              href={`/products?type=${category.type}`}
+            >
+              <span className={`category-shape ${category.shape}`} aria-hidden="true">
+                <i />
+                <b />
+              </span>
+              <span className="category-number">{category.number}</span>
+              <span className="category-copy">
+                <strong>{category.title}</strong>
+                <small>{category.subtitle}</small>
+              </span>
+              <ArrowUpLeft className="category-arrow" size={17} aria-hidden="true" />
+            </Link>
+          ))}
+        </section>
+
+        <section className="section-block destination-section">
+          <div className="container">
+            <SectionHeading
+              eyebrow="جغرافیای سفر"
+              title="مقصدهایی برای کشف"
+              href="/products"
+              linkText="همهٔ سفرها"
+            />
+            {destinationsResult.ok ? (
+              destinationsResult.data.data.length ? (
+                <div className="destination-grid">
+                  {destinationsResult.data.data.map((destination) => (
+                    <DestinationCard key={destination.id} destination={destination} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="مقصدی برای نمایش نیست"
+                  message="هنوز مقصد شاخصی برای نمایش در این بخش منتشر نشده است."
+                />
+              )
+            ) : (
+              <ErrorState message={destinationsResult.message} />
+            )}
+          </div>
+        </section>
+
+        <section className="section-block product-section">
+          <div className="container">
+            <SectionHeading
+              eyebrow="انتخاب‌های منتشرشده"
+              title="سفرهای آمادهٔ دیدن"
+              href="/products"
+            />
+            {productsResult.ok ? (
+              productsResult.data.data.length ? (
+                <div className="product-grid">
+                  {productsResult.data.data.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="هنوز سفری منتشر نشده"
+                  message="وقتی گزینه‌ای برای نمایش آماده باشد، همین‌جا می‌بینید."
+                />
+              )
+            ) : (
+              <ErrorState message={productsResult.message} />
+            )}
+          </div>
+        </section>
+
+        <section className="discovery-band container">
+          <div className="discovery-mark" aria-hidden="true">
+            <ArrowDownLeft size={24} />
+          </div>
+          <div>
+            <p className="eyebrow">هر مسیر، یک انتخاب</p>
+            <h2>از بین سفرهای موجود، راه خودت را پیدا کن.</h2>
+          </div>
+          <Link className="button button-light" href="/products">
+            رفتن به فهرست سفرها <ArrowLeft size={17} />
+          </Link>
+          <span className="discovery-contour contour-a" aria-hidden="true" />
+          <span className="discovery-contour contour-b" aria-hidden="true" />
+        </section>
+        <div className="container home-api-note">
+          {(!destinationsResult.ok || !productsResult.ok) && (
+            <InlineApiNote message="بخشی از اطلاعات در حال حاضر در دسترس نیست." />
+          )}
         </div>
-        <div className="next-step-copy">
-          <h2 id="next-step-title">این مسیر در حال شکل‌گرفتن است</h2>
-          <p>
-            این صفحه نقطهٔ شروع پروژه است. مقصدها، تجربه‌های محلی و رزروها در گام‌های بعدی اضافه
-            می‌شوند.
-          </p>
-        </div>
-        <span className="next-step-label">به‌زودی در راه</span>
-      </section>
-      <footer className="site-footer">
-        <span>راه‌سفر</span>
-        <span>برای نزدیک‌تر دیدن ایران</span>
-      </footer>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

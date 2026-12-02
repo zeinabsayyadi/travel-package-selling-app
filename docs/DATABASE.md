@@ -141,9 +141,21 @@ fails explicitly if `DATABASE_URL` is missing or the database is unavailable.
 Authentication settings are validated at startup; see
 [`AUTHENTICATION.md`](AUTHENTICATION.md).
 
-## Phase 2 boundaries
+## Phase 3 scope and boundaries
 
-Catalog/order/cart endpoints, booking workflows, admin UI, supplier access, and
-payment processing remain outside Phase 2. `Traveler` and `Booking` remain for
-compatibility with the initial migration; new customer/order relations use
-`User`, `Order`, and `OrderItem`.
+Destination, supplier, product, product-image, trip-package, itinerary, and
+package-component catalogue APIs are implemented. The public catalogue only
+returns published products attached to active destinations and active
+suppliers. Administrative supplier contacts, notes, and package supplier costs
+remain behind staff permissions. Images are external URL metadata; the API does
+not accept file uploads.
+
+Cart, checkout, orders, booking workflows, payment processing, supplier portal,
+and marketplace frontend flows remain future work. `Traveler` and `Booking`
+remain for compatibility with the initial migration; new customer/order
+relations use `User`, `Order`, and `OrderItem`.
+
+Phase 3 adds one additive migration. Apply committed migrations with
+`corepack pnpm db:deploy`; development workflows must not reset the application
+database. See [`API_CATALOG.md`](API_CATALOG.md) for routes and
+[`DOMAIN_MODEL.md`](DOMAIN_MODEL.md) for lifecycle and relationship rules.

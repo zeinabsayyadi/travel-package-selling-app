@@ -7,7 +7,10 @@ import { AuthModule } from './auth/auth.module.js';
 import { AuthorizationModule } from './authorization/authorization.module.js';
 import { validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
+import { DestinationsModule } from './destinations/destinations.module.js';
+import { ProductsModule } from './products/products.module.js';
 import { RolesModule } from './roles/roles.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -19,6 +22,9 @@ import { UsersModule } from './users/users.module.js';
     }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     DatabaseModule,
+    DestinationsModule,
+    SuppliersModule,
+    ProductsModule,
     UsersModule,
     RolesModule,
     AuthorizationModule,

@@ -13,6 +13,23 @@ enum ProviderStatus {
   SUSPENDED
 }
 
+enum ProviderType {
+  AIRLINE
+  HOTEL
+  ACCOMMODATION
+  TOUR_OPERATOR
+  ATTRACTION
+  TRANSPORT
+  OTHER
+}
+
+enum DestinationType {
+  COUNTRY
+  REGION
+  CITY
+  OTHER
+}
+
 enum PackageStatus {
   DRAFT
   PUBLISHED
@@ -76,16 +93,23 @@ enum FulfillmentStatus {
 }
 
 model Provider {
-  id          String             @id @default(uuid()) @db.Uuid
-  displayName String             @db.VarChar(160)
-  slug        String             @unique @db.VarChar(180)
-  description String?            @db.Text
-  status      ProviderStatus     @default(PENDING)
-  packages    TravelPackage[]
-  products    Product[]
-  components  PackageComponent[]
-  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+  id                  String             @id @default(uuid()) @db.Uuid
+  displayName         String             @db.VarChar(160)
+  slug                String             @unique @db.VarChar(180)
+  type                ProviderType       @default(OTHER)
+  description         String?            @db.Text
+  contactName         String?            @db.VarChar(160)
+  contactEmail        String?            @db.VarChar(254)
+  contactPhone        String?            @db.VarChar(32)
+  address             String?            @db.Text
+  administrativeNotes String?            @db.Text
+  status              ProviderStatus     @default(PENDING)
+  archivedAt          DateTime?          @db.Timestamptz(3)
+  packages            TravelPackage[]
+  products            Product[]
+  components          PackageComponent[]
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
 }
 
 model Traveler {
@@ -99,19 +123,19 @@ model Traveler {
 }
 
 model User {
-  id           String     @id @default(uuid()) @db.Uuid
-  fullName     String     @db.VarChar(160)
-  email        String?    @unique @db.VarChar(254)
-  phone        String?    @unique @db.VarChar(32)
-  passwordHash String?    @db.VarChar(255)
-  status       UserStatus @default(ACTIVE)
+  id           String        @id @default(uuid()) @db.Uuid
+  fullName     String        @db.VarChar(160)
+  email        String?       @unique @db.VarChar(254)
+  phone        String?       @unique @db.VarChar(32)
+  passwordHash String?       @db.VarChar(255)
+  status       UserStatus    @default(ACTIVE)
   roles        UserRole[]
   carts        Cart[]
   orders       Order[]
   bookings     Booking[]
   authSessions AuthSession[]
-  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
 }
 
 model Role {
@@ -170,32 +194,48 @@ model Destination {
   id          String               @id @default(uuid()) @db.Uuid
   name        String               @db.VarChar(160)
   slug        String               @unique @db.VarChar(180)
+  type        DestinationType      @default(CITY)
+  countryCode String?              @db.Char(2)
   province    String?              @db.VarChar(160)
   description String?              @db.Text
+  parentId    String?              @db.Uuid
+  isActive    Boolean              @default(true)
+  isFeatured  Boolean              @default(false)
+  archivedAt  DateTime?            @db.Timestamptz(3)
+  parent      Destination?         @relation("DestinationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Destination[]        @relation("DestinationHierarchy")
   packages    PackageDestination[]
+  products    ProductDestination[]
+  images      DestinationImage[]
   createdAt   DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@index([parentId, isActive])
+  @@index([countryCode, type, isActive])
+  @@index([isActive, isFeatured, createdAt])
 }
 
 model TravelPackage {
-  id           String               @id @default(uuid()) @db.Uuid
-  providerId   String               @db.Uuid
-  title        String               @db.VarChar(180)
-  slug         String               @db.VarChar(180)
-  description  String?              @db.Text
-  durationDays Int
-  priceAmount  BigInt
-  currencyCode String               @db.Char(3)
-  status       PackageStatus        @default(DRAFT)
-  provider     Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  destinations PackageDestination[]
-  itinerary    ItineraryDay[]
-  bookings     Booking[]
-  productId    String?              @unique @db.Uuid
-  product      Product?             @relation(fields: [productId], references: [id], onDelete: Restrict)
-  components   PackageComponent[]
-  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime             @updatedAt @db.Timestamptz(3)
+  id               String               @id @default(uuid()) @db.Uuid
+  providerId       String               @db.Uuid
+  title            String               @db.VarChar(180)
+  slug             String               @db.VarChar(180)
+  description      String?              @db.Text
+  durationDays     Int
+  includedServices String[]             @default([])
+  excludedServices String[]             @default([])
+  priceAmount      BigInt
+  currencyCode     String               @db.Char(3)
+  status           PackageStatus        @default(DRAFT)
+  provider         Provider             @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destinations     PackageDestination[]
+  itinerary        ItineraryDay[]
+  bookings         Booking[]
+  productId        String?              @unique @db.Uuid
+  product          Product?             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  components       PackageComponent[]
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
 
   @@unique([providerId, slug])
   @@index([status, createdAt])
@@ -209,12 +249,15 @@ model Product {
   slug                 String                @db.VarChar(180)
   description          String?               @db.Text
   status               ProductStatus         @default(DRAFT)
+  isFeatured           Boolean               @default(false)
   supplierCostAmount   BigInt?
   supplierCostCurrency String?               @db.Char(3)
   sellingPriceAmount   BigInt
   sellingCurrencyCode  String                @db.Char(3)
   provider             Provider              @relation(fields: [providerId], references: [id], onDelete: Restrict)
   travelPackage        TravelPackage?
+  destinations         ProductDestination[]
+  images               ProductImage[]
   flight               FlightDetails?
   accommodation        AccommodationDetails?
   activity             ActivityDetails?
@@ -224,32 +267,46 @@ model Product {
   updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
   archivedAt           DateTime?             @db.Timestamptz(3)
 
-  @@unique([providerId, slug])
+  @@unique([slug])
   @@index([type, status, createdAt])
+  @@index([status, isFeatured, createdAt])
+  @@index([sellingCurrencyCode, sellingPriceAmount, status])
 }
 
 model FlightDetails {
-  productId       String  @id @db.Uuid
-  airline         String  @db.VarChar(160)
-  originCode      String  @db.Char(3)
-  destinationCode String  @db.Char(3)
-  cabinClass      String? @db.VarChar(40)
-  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId          String    @id @db.Uuid
+  airline            String    @db.VarChar(160)
+  flightNumber       String?   @db.VarChar(24)
+  originCode         String    @db.Char(3)
+  destinationCode    String    @db.Char(3)
+  departureAt        DateTime? @db.Timestamptz(3)
+  arrivalAt          DateTime? @db.Timestamptz(3)
+  durationMinutes    Int?
+  cabinClass         String?   @db.VarChar(40)
+  baggageInformation String?   @db.Text
+  product            Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model AccommodationDetails {
-  productId    String  @id @db.Uuid
-  propertyName String  @db.VarChar(180)
-  lodgingType  String? @db.VarChar(80)
-  starRating   Int?
-  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId     String   @id @db.Uuid
+  propertyName  String   @db.VarChar(180)
+  lodgingType   String?  @db.VarChar(80)
+  starRating    Int?
+  guestCapacity Int?
+  checkInTime   String?  @db.VarChar(20)
+  checkOutTime  String?  @db.VarChar(20)
+  amenities     String[] @default([])
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model ActivityDetails {
-  productId       String  @id @db.Uuid
-  activityType    String  @db.VarChar(100)
-  durationMinutes Int?
-  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId        String   @id @db.Uuid
+  activityType     String   @db.VarChar(100)
+  durationMinutes  Int?
+  meetingLocation  String?  @db.Text
+  includedServices String[] @default([])
+  excludedServices String[] @default([])
+  product          Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model PackageComponent {
@@ -260,12 +317,17 @@ model PackageComponent {
   title                String               @db.VarChar(180)
   description          String?              @db.Text
   position             Int
+  quantity             Int                  @default(1)
+  isIncluded           Boolean              @default(true)
+  administrativeNotes  String?              @db.Text
+  itineraryDayId       String?              @db.Uuid
   supplierCostAmount   BigInt?
   supplierCurrencyCode String?              @db.Char(3)
   sellingAmount        BigInt
   sellingCurrencyCode  String               @db.Char(3)
   package              TravelPackage        @relation(fields: [packageId], references: [id], onDelete: Cascade)
   provider             Provider?            @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  itineraryDay         ItineraryDay?        @relation(fields: [itineraryDayId, packageId], references: [id, packageId], onDelete: Cascade)
 
   @@unique([packageId, position])
   @@index([providerId, componentType])
@@ -283,15 +345,61 @@ model PackageDestination {
   @@index([destinationId])
 }
 
+model ProductDestination {
+  productId     String      @db.Uuid
+  destinationId String      @db.Uuid
+  position      Int
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+
+  @@id([productId, destinationId])
+  @@unique([productId, position])
+  @@index([destinationId, productId])
+}
+
+model ProductImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @db.Uuid
+  imageUrl  String   @db.Text
+  altText   String   @db.VarChar(240)
+  caption   String?  @db.VarChar(300)
+  position  Int
+  isPrimary Boolean  @default(false)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([productId, position])
+  @@index([productId, isPrimary])
+}
+
+model DestinationImage {
+  id            String      @id @default(uuid()) @db.Uuid
+  destinationId String      @db.Uuid
+  imageUrl      String      @db.Text
+  altText       String      @db.VarChar(240)
+  caption       String?     @db.VarChar(300)
+  position      Int
+  isPrimary     Boolean     @default(false)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@unique([destinationId, position])
+  @@index([destinationId, isPrimary])
+}
+
 model ItineraryDay {
-  id          String        @id @default(uuid()) @db.Uuid
-  packageId   String        @db.Uuid
+  id          String             @id @default(uuid()) @db.Uuid
+  packageId   String             @db.Uuid
   dayNumber   Int
-  title       String        @db.VarChar(180)
-  description String?       @db.Text
-  package     TravelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  title       String             @db.VarChar(180)
+  description String?            @db.Text
+  package     TravelPackage      @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  components  PackageComponent[]
 
   @@unique([packageId, dayNumber])
+  @@unique([id, packageId])
 }
 
 model Booking {

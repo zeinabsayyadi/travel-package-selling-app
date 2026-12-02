@@ -17,7 +17,7 @@
     "db:seed": "prisma generate && tsc --project tsconfig.seed.json && prisma db seed",
     "db:status": "prisma migrate status",
     "db:studio": "prisma studio",
-    "test:db": "prisma generate && tsc --project tsconfig.test.json && node --env-file=.env --test .test-build/test/database.integration.test.js .test-build/test/bigint-serialization.test.js .test-build/test/authorization.guard.test.js .test-build/test/auth.integration.test.js",
+    "test:db": "prisma generate && tsc --project tsconfig.test.json && node --env-file=.env --test .test-build/test/database.integration.test.js .test-build/test/bigint-serialization.test.js .test-build/test/authorization.guard.test.js .test-build/test/auth.integration.test.js .test-build/test/marketplace.integration.test.js",
     "lint": "eslint src test prisma.config.ts prisma/seed.ts",
     "typecheck": "prisma generate && tsc --noEmit && tsc --project tsconfig.seed.json --noEmit"
   },

@@ -17,8 +17,14 @@ const permissionDefinitions = [
   ['roles.read', 'Read roles'],
   ['roles.manage', 'Manage roles'],
   ['permissions.read', 'Read permissions'],
+  ['destinations.read', 'Read destination records'],
+  ['destinations.manage', 'Manage destinations'],
+  ['suppliers.read', 'Read supplier records'],
+  ['suppliers.manage', 'Manage suppliers'],
   ['products.read', 'Read products'],
   ['products.manage', 'Manage products'],
+  ['products.publish', 'Publish and unpublish products'],
+  ['products.archive', 'Archive products'],
   ['orders.read', 'Read orders'],
   ['orders.manage', 'Manage orders'],
   ['bookings.read', 'Read bookings'],
@@ -89,12 +95,29 @@ async function seed(): Promise<void> {
     where: { slug: 'demo-provider' },
     update: {
       displayName: 'ارائه‌دهندهٔ نمونه',
-      status: 'PENDING',
+      type: 'TOUR_OPERATOR',
     },
     create: {
       displayName: 'ارائه‌دهندهٔ نمونه',
       slug: 'demo-provider',
+      type: 'TOUR_OPERATOR',
       status: 'PENDING',
+    },
+  });
+
+  const country = await prisma.destination.upsert({
+    where: { slug: 'demo-iran' },
+    update: {
+      name: 'ایران (نمونه)',
+      type: 'COUNTRY',
+      countryCode: 'IR',
+    },
+    create: {
+      name: 'ایران (نمونه)',
+      slug: 'demo-iran',
+      type: 'COUNTRY',
+      countryCode: 'IR',
+      description: 'Destination hierarchy example for development.',
     },
   });
 
@@ -102,14 +125,20 @@ async function seed(): Promise<void> {
     where: { slug: 'demo-yazd' },
     update: {
       name: 'یزد (نمونه)',
+      type: 'CITY',
+      countryCode: 'IR',
       province: 'یزد',
       description: 'دادهٔ نمایشی برای بررسی ارتباط‌های پایگاه داده.',
+      parentId: country.id,
     },
     create: {
       name: 'یزد (نمونه)',
       slug: 'demo-yazd',
+      type: 'CITY',
+      countryCode: 'IR',
       province: 'یزد',
       description: 'دادهٔ نمایشی برای بررسی ارتباط‌های پایگاه داده.',
+      parentId: country.id,
     },
   });
 

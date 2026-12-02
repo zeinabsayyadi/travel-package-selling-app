@@ -1,9 +1,11 @@
 # Travel Platform
 
 Full-stack TypeScript monorepo for a Persian travel booking and tourism
-marketplace. Phase 1 establishes the workspace, NestJS database connection, and
-relational PostgreSQL schema. Phase 2 adds authentication and role-based
-authorization; marketplace business workflows are not implemented yet.
+marketplace. Phase 1 established the workspace and relational PostgreSQL
+schema. Phase 2 added authentication and role-based authorization. Phase 3
+adds destination, supplier, product, and trip-package catalogue APIs. Customer
+checkout, orders, payment processing, supplier access, and frontend marketplace
+flows remain future work.
 
 ## Requirements
 
@@ -64,3 +66,8 @@ compatibility notes, and [docs/DATABASE.md](docs/DATABASE.md) for the current
 schema, money representation, migration workflow, and database limitations.
 See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for authentication,
 refresh sessions, authorization, security settings and API behavior.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md),
+[docs/API_CATALOG.md](docs/API_CATALOG.md), and
+[docs/ROADMAP.md](docs/ROADMAP.md) for the application boundaries, catalogue
+model, current REST routes, and remaining phases.

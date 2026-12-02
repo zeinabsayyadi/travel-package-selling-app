@@ -8,7 +8,9 @@
   no additional TypeScript runner is required.
 - `apps/api/.env` is local-only and ignored by Git. Copy
   `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` before
-  running Prisma commands or the API. Never commit credentials.
+  running Prisma commands. Configure the JWT and CORS settings before starting
+  the API as described in [`AUTHENTICATION.md`](AUTHENTICATION.md). Never
+  commit credentials.
 
 ## Local PostgreSQL
 
@@ -47,9 +49,9 @@ the deployment environment, not source control.
   and provide separately costed package components; suppliers have no portal in
   this phase.
 - `User`, `Role`, `Permission`, `UserRole`, and `RolePermission` establish the
-  customer/staff identity and RBAC data model. `User.passwordHash` is reserved
-  for an application-generated password hash; authentication endpoints and
-  password handling are not implemented.
+  customer/staff identity and RBAC data model. Phase 2 implements customer
+  registration, authentication, refresh sessions, and current-grant checks;
+  see [`AUTHENTICATION.md`](AUTHENTICATION.md).
 - `Product` holds shared catalog fields. `FlightDetails`,
   `AccommodationDetails`, and `ActivityDetails` keep type-specific fields out
   of one nullable product table. `TravelPackage` preserves the original
@@ -120,24 +122,28 @@ corepack pnpm test:db
 ```
 
 `test:db` runs Node's built-in test runner against the configured development
-database. It verifies integer money round-tripping and a database check
-constraint without creating persistent test records.
+database. It verifies integer money round-tripping, a database check
+constraint, snapshot protection, BigInt JSON encoding, authorization guards,
+and authentication flows. Its auth integration test creates a uniquely named
+temporary user and removes it afterward; the snapshot test uses a rolled-back
+transaction.
 
 `db:migrate` creates and applies development migrations from an interactive
 terminal. Review generated SQL before applying it. Commit migration files under
 `apps/api/prisma/migrations/`; use `db:deploy` to apply committed migrations in
 non-development environments. Do not reset the application database to
-resolve migration problems. `db:seed` is repeatable and upserts only clearly
-marked draft demo records. It does not create users, travelers, bookings, or
-orders.
+resolve migration problems. `db:seed` is repeatable and upserts clearly marked
+draft demo records and the authorization role/permission catalogue. It does
+not create users, travelers, bookings, or orders.
 
 The API connects to PostgreSQL during startup and disconnects on shutdown. It
 fails explicitly if `DATABASE_URL` is missing or the database is unavailable.
+Authentication settings are validated at startup; see
+[`AUTHENTICATION.md`](AUTHENTICATION.md).
 
-## Phase 1 boundaries
+## Phase 2 boundaries
 
-The schema and connection layer are infrastructure only. Authentication,
-catalog/order/cart endpoints, booking workflows, admin UI, supplier access, and
-payment processing are outside Phase 1. `Traveler` and `Booking` remain for
+Catalog/order/cart endpoints, booking workflows, admin UI, supplier access, and
+payment processing remain outside Phase 2. `Traveler` and `Booking` remain for
 compatibility with the initial migration; new customer/order relations use
 `User`, `Order`, and `OrderItem`.

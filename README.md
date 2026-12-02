@@ -2,8 +2,8 @@
 
 Full-stack TypeScript monorepo for a Persian travel booking and tourism
 marketplace. Phase 1 establishes the workspace, NestJS database connection, and
-relational PostgreSQL schema. Customer and administration workflows are not
-implemented yet.
+relational PostgreSQL schema. Phase 2 adds authentication and role-based
+authorization; marketplace business workflows are not implemented yet.
 
 ## Requirements
 
@@ -11,8 +11,9 @@ implemented yet.
 - pnpm 12.23.0 (the pinned package manager)
 
 With Corepack enabled, run `corepack pnpm install` to install dependencies.
-Then copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL`
-before starting the API or running Prisma commands. See
+Then copy `apps/api/.env.example` to `apps/api/.env`, set the database URLs, and
+generate a private `JWT_ACCESS_SECRET` of at least 32 bytes before starting the
+API. See
 [docs/DATABASE.md](docs/DATABASE.md) for the PostgreSQL setup.
 Use `corepack pnpm <command>` for the commands below.
 
@@ -61,3 +62,5 @@ docs/        Project documentation
 See [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) for pinned versions and
 compatibility notes, and [docs/DATABASE.md](docs/DATABASE.md) for the current
 schema, money representation, migration workflow, and database limitations.
+See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for authentication,
+refresh sessions, authorization, security settings and API behavior.

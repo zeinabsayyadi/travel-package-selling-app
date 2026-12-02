@@ -11,7 +11,80 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
 });
 
+const permissionDefinitions = [
+  ['users.read', 'Read user accounts'],
+  ['users.manage', 'Manage user accounts'],
+  ['roles.read', 'Read roles'],
+  ['roles.manage', 'Manage roles'],
+  ['permissions.read', 'Read permissions'],
+  ['products.read', 'Read products'],
+  ['products.manage', 'Manage products'],
+  ['orders.read', 'Read orders'],
+  ['orders.manage', 'Manage orders'],
+  ['bookings.read', 'Read bookings'],
+  ['bookings.manage', 'Manage bookings'],
+  ['payments.read', 'Read payments'],
+  ['settings.manage', 'Manage site settings'],
+] as const;
+
+async function seedAuthorization(): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    const customer = await transaction.role.upsert({
+      where: { name: 'CUSTOMER' },
+      update: { description: 'Customer account' },
+      create: { name: 'CUSTOMER', description: 'Customer account' },
+    });
+    const admin = await transaction.role.upsert({
+      where: { name: 'ADMIN' },
+      update: { description: 'Administrator account' },
+      create: { name: 'ADMIN', description: 'Administrator account' },
+    });
+
+    const permissions = await Promise.all(
+      permissionDefinitions.map(([key, description]) =>
+        transaction.permission.upsert({
+          where: { key },
+          update: { description },
+          create: { key, description },
+        }),
+      ),
+    );
+    const productRead = permissions.find(({ key }) => key === 'products.read');
+    if (!productRead) throw new Error('Required products.read permission is missing.');
+
+    await transaction.rolePermission.deleteMany({
+      where: { roleId: customer.id, permissionId: { not: productRead.id } },
+    });
+
+    for (const permission of permissions) {
+      await transaction.rolePermission.upsert({
+        where: {
+          roleId_permissionId: {
+            roleId: admin.id,
+            permissionId: permission.id,
+          },
+        },
+        update: {},
+        create: { roleId: admin.id, permissionId: permission.id },
+      });
+    }
+
+    await transaction.rolePermission.upsert({
+      where: {
+        roleId_permissionId: {
+          roleId: customer.id,
+          permissionId: productRead.id,
+        },
+      },
+      update: {},
+      create: { roleId: customer.id, permissionId: productRead.id },
+    });
+  });
+}
+
 async function seed(): Promise<void> {
+  await seedAuthorization();
+
   const provider = await prisma.provider.upsert({
     where: { slug: 'demo-provider' },
     update: {

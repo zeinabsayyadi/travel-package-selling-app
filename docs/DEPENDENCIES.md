@@ -24,6 +24,15 @@ transitive dependency graph.
 | `@nestjs/common`           | 12.6.3  | Latest stable NestJS core package release checked at setup.                                     |
 | `@nestjs/core`             | 12.6.3  | Latest stable NestJS core package release checked at setup.                                     |
 | `@nestjs/platform-express` | 12.6.3  | Matching NestJS HTTP platform adapter.                                                          |
+| `@nestjs/config`          | 12.1.1  | Validated environment configuration for NestJS 12.                                           |
+| `@nestjs/jwt`             | 12.0.5  | NestJS 12 JWT signing and verification.                                                       |
+| `@nestjs/swagger`         | 12.1.3  | OpenAPI support with peer ranges for NestJS 12 and installed TypeScript 5.9.3.                 |
+| `@nestjs/throttler`       | 6.8.0   | In-memory per-IP endpoint throttling; peer ranges include NestJS 12.                           |
+| `argon2`                  | 0.45.2  | Argon2id password hashing; stable release supports Node 22+ and macOS ARM64 binaries.           |
+| `class-validator`         | 0.15.1  | DTO validation decorators used by Nest's strict `ValidationPipe`.                            |
+| `class-transformer`       | 0.5.1   | DTO transformation used with `class-validator`.                                              |
+| `cookie`                  | 2.0.2   | Parse the opaque refresh cookie without storing or logging its raw value.                     |
+| `helmet`                  | 8.3.0   | Security headers for the Express-based Nest API.                                             |
 | `@nestjs/cli`              | 12.0.15 | Latest stable NestJS CLI release checked at setup.                                              |
 | `reflect-metadata`         | 0.2.2   | Latest stable release checked at setup; used by NestJS decorators.                              |
 | `rxjs`                     | 7.8.2   | Latest stable release checked at setup; required by NestJS.                                     |
@@ -58,5 +67,10 @@ transitive dependency graph.
 - PostgreSQL 19.0 is the newest stable major release, but local development
   uses PostgreSQL 18.7, a supported mature branch, until Prisma 7 compatibility
   with PostgreSQL 19 is verified. PostgreSQL 18 is supported through November 2030.
-- Authentication, payment processing, and business API dependencies remain
-  out of scope.
+- Authentication dependencies are pinned to stable releases and use NestJS 12
+  peer-compatible versions. `@nestjs/throttler` uses its in-memory store; no
+  Redis dependency was added.
+- The Argon2 install script is explicitly allowed in `pnpm-workspace.yaml` to
+  install its native binding. The unrelated `@scarf/scarf` analytics install
+  script is explicitly denied.
+- Payment processing and marketplace business APIs remain out of scope.

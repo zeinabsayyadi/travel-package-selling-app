@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/api/*.test.ts src/lib/format/*.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/api/*.test.ts src/lib/format/*.test.ts",
+    "test:storefront": "node --test test/storefront.integration.test.mjs"
   },
   "dependencies": {
     "lucide-react": "1.84.0",

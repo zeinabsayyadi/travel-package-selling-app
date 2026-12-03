@@ -8,6 +8,8 @@ import { EmptyState, ErrorState } from '@/components/ui/feedback';
 import { getDestinations, getProducts, type ApiResult } from '@/lib/api/client';
 import type { PageResult, Product, ProductQuery, ProductType } from '@/types/catalog';
 import { formatPersianNumber } from '@/lib/format/date';
+import { ProductFilters } from '@/components/products/product-filters';
+import { countActiveProductFilters } from '@/lib/format/product-filters';
 
 export const metadata: Metadata = {
   title: 'فهرست سفرها',
@@ -191,6 +193,28 @@ export default async function ProductsPage({
     filterError ? Promise.resolve<ApiResult<PageResult<Product>> | null>(null) : getProducts(query),
     getDestinations({ page: 1, pageSize: 100 }),
   ]);
+  const destinationName = destinationsResult.ok
+    ? destinationsResult.data.data.find((item) => item.id === valueOf(params.destinationId))?.name
+    : undefined;
+  const activeFilters = [
+    valueOf(params.search).trim() ? `جست‌وجو: ${valueOf(params.search).trim()}` : null,
+    type
+      ? `نوع: ${
+          { TRIP_PACKAGE: 'بستهٔ سفر', FLIGHT: 'پرواز', ACCOMMODATION: 'اقامت', ACTIVITY: 'تجربه' }[
+            type
+          ]
+        }`
+      : null,
+    valueOf(params.destinationId)
+      ? `مقصد: ${destinationName ?? valueOf(params.destinationId)}`
+      : null,
+    minPrice || maxPrice
+      ? `قیمت ${minPrice || 'بدون حداقل'} تا ${maxPrice || 'بدون حداکثر'} ${currencyCode}`
+      : null,
+    minDurationDays || maxDurationDays
+      ? `مدت ${minDurationDays ?? 'بدون حداقل'} تا ${maxDurationDays ?? 'بدون حداکثر'} روز`
+      : null,
+  ].filter((item): item is string => item !== null);
   const pageTitle =
     type === 'TRIP_PACKAGE'
       ? 'بسته‌های سفر'
@@ -223,11 +247,18 @@ export default async function ProductsPage({
         </div>
 
         <div className="catalog-layout">
-          <aside className="filter-panel" aria-labelledby="filters-title">
-            <div className="filter-panel-heading">
-              <SlidersHorizontal size={18} />
-              <h2 id="filters-title">پیدا کردن سفر</h2>
-            </div>
+          <ProductFilters
+            activeFilters={activeFilters}
+            activeFilterCount={countActiveProductFilters({
+              search: valueOf(params.search),
+              type,
+              destinationId: valueOf(params.destinationId),
+              minPrice,
+              maxPrice,
+              minDurationDays,
+              maxDurationDays,
+            })}
+          >
             <form action="/products" method="get" className="filter-form">
               <label className="field-label">
                 جست‌وجو
@@ -350,7 +381,7 @@ export default async function ProductsPage({
                 پاک‌کردن فیلترها
               </Link>
             </form>
-          </aside>
+          </ProductFilters>
 
           <section className="catalog-results" aria-live="polite">
             <div className="results-toolbar">

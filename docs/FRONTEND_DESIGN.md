@@ -50,6 +50,13 @@ focus indicators, and reduced-motion preferences.
 - `/products/[slug]` — shared product summary and type-specific package, flight,
   accommodation, or activity details.
 
+On mobile, catalogue filters start collapsed behind an accessible button. The
+button shows the number of active filter groups, and a summary keeps applied
+values visible while collapsed. Applying uses the existing GET form, so query
+parameters, pagination links, and browser back/forward navigation remain URL
+based. The expanded filter list has a bounded viewport height and its own
+vertical scrolling area. Desktop keeps the full filter panel open.
+
 ## API integration and environment
 
 The server-side typed API client lives in `apps/web/src/lib/api/client.ts`.
@@ -85,6 +92,51 @@ The API does not provide reviews, ratings, availability, remaining seats,
 weather, live inventory, or translated labels. The storefront does not display
 those claims. Product and destination content language depends on the records
 stored by administrators; this frontend does not invent a translation layer.
+
+## Phase 4.1 development catalogue
+
+Use the existing development seed first, then opt in to the separate sample
+seed from the repository root:
+
+```sh
+corepack pnpm --filter @travel-platform/api db:seed
+NODE_ENV=development PHASE41_DEV_SEED_CONFIRM=yes corepack pnpm --filter @travel-platform/api db:seed:development
+```
+
+The separate entry point requires `NODE_ENV=development`, the explicit
+`PHASE41_DEV_SEED_CONFIRM=yes` flag, PostgreSQL, and a loopback database host.
+It does not change `prisma db seed` or production configuration. It only writes
+the reserved `phase41-*` provider, destination, product, package, and component
+records; collisions without the sample marker stop the run. The seed stores
+Toman amounts as Prisma `BigInt` integers under `TOM` (one unit is one whole
+Toman), with no supplier-cost data.
+
+It creates three published trip packages, three flights, three accommodations,
+four activities, and one draft activity. The 13 published products provide a
+second catalogue page. The packages have relational itineraries, included and
+separately priced components. Some products have image metadata; others
+exercise the image fallback. Sample slugs and detail routes are:
+
+- `/products/phase41-yazd-classic` and `/products/phase41-kashan-weekend`
+- `/products/phase41-yazd-desert-sunset`
+- `/products/phase41-tehran-yazd`, `/products/phase41-yazd-tehran`, and
+  `/products/phase41-yazd-mashhad`
+- `/products/phase41-yazd-house`, `/products/phase41-kashan-garden-stay`, and
+  `/products/phase41-yazd-courtyard-room`
+- `/products/phase41-yazd-old-town-walk`, `/products/phase41-kashan-finn-garden`,
+  `/products/phase41-yazd-stargazing`, and `/products/phase41-kashan-cooking`
+- `/products/phase41-draft-desert-walk` returns the public not-found state
+- `/products?type=TRIP_PACKAGE`, `/products?type=FLIGHT`,
+  `/products?type=ACCOMMODATION`, and `/products?type=ACTIVITY`
+
+The seeded photos use a public Unsplash image URL; image-host availability is
+outside the local application. The existing remote-image fallback remains the
+expected behavior when an image cannot load.
+
+The route smoke test verifies server-rendered content and filter query state.
+No browser automation or screenshot runner is installed in this workspace, so
+the 375×812, 412×915, 768×1024, 1280×800, and 1440×900 viewport and expanded
+filter interaction checks still require manual browser review.
 
 ## Build note
 

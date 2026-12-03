@@ -4,6 +4,11 @@
     "rootDir": ".",
     "outDir": ".seed-build"
   },
-  "include": ["prisma/seed.ts", "src/generated/prisma/**/*.ts"],
+  "include": [
+    "prisma/seed.ts",
+    "prisma/seed-development.ts",
+    "prisma/development-seed-guard.ts",
+    "src/generated/prisma/**/*.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

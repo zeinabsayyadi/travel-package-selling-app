@@ -53,6 +53,19 @@ corepack pnpm db:status
 corepack pnpm test:db
 ```
 
+To add the isolated Phase 4.1 storefront sample catalogue to a local development
+database, run the existing seed first, then explicitly opt in:
+
+```sh
+NODE_ENV=development PHASE41_DEV_SEED_CONFIRM=yes corepack pnpm --filter @travel-platform/api db:seed:development
+```
+
+The Phase 4.1 seed requires both explicit environment values and a loopback
+PostgreSQL host. It only changes records in its `phase41-*` namespace, refuses
+collisions without its sample marker, and can be rerun safely. See
+[`docs/FRONTEND_DESIGN.md`](docs/FRONTEND_DESIGN.md) for the sample records and
+routes.
+
 ## Repository layout
 
 ```text

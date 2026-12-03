@@ -12,6 +12,11 @@
 - **Phase 4 — Frontend marketplace:** Persian RTL homepage, product catalogue,
   destination pages, product detail pages for all four product types, design
   system, and server-side integration with the Phase 3 public APIs.
+- **Phase 4.1 — Storefront refinement and real-data validation:** collapsed
+  mobile filters with URL-preserved state, refined desktop hero sizing,
+  development-only catalogue samples, and API/SSR validation across all four
+  product types. Browser viewport screenshots remain a manual check because
+  this workspace has no browser automation.
 
 ## Remaining phases
 
@@ -21,4 +26,4 @@
   onboarding/workflow controls.
 
 Phase ordering and scope require product-owner approval before implementation.
-The current authorized work stops after Phase 4; Phase 5 has not started.
+Phase 4.1 is complete. Phase 5 has not started.

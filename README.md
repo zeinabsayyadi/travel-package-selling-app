@@ -5,8 +5,9 @@ marketplace. Phase 1 established the workspace and relational PostgreSQL
 schema. Phase 2 added authentication and role-based authorization. Phase 3
 adds destination, supplier, product, and trip-package catalogue APIs. Phase 4
 provides a Persian RTL storefront for browsing destinations and published
-products. Customer checkout, orders, payment processing, supplier self-service,
-and other commerce workflows remain future work.
+products. Phase 5 adds customer accounts and a PostgreSQL-backed persistent
+cart. Checkout, orders, payment processing, booking, and supplier self-service
+remain future work.
 
 ## Requirements
 
@@ -29,8 +30,10 @@ corepack pnpm dev:api
 
 The Next.js app runs on `http://localhost:3000`. The NestJS app runs on
 `http://localhost:3001` by default; set `PORT` to override it.
-The storefront calls the API using `API_BASE_URL`; copy
-`apps/web/.env.example` to `apps/web/.env.local` if the API is hosted elsewhere.
+Server-side catalogue requests use `API_BASE_URL`, and browser-side account and
+cart requests use `NEXT_PUBLIC_API_BASE_URL`; copy `apps/web/.env.example` to
+`apps/web/.env.local` if the API is hosted elsewhere. Set the exact storefront
+origin in the API's `CORS_ORIGINS` allowlist.
 
 ## Quality and builds
 

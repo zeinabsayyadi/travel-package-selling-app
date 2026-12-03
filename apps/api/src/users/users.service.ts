@@ -1,5 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { normalizeEmail, normalizeIranianPhone } from '../auth/identity.js';
+import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 export interface AuthenticatedPrincipal {
   id: string;
@@ -88,5 +96,50 @@ export class UsersService {
       roles: user.roles.map(({ role }) => role.name),
       createdAt: user.createdAt,
     };
+  }
+
+  async updateProfile(userId: string, input: UpdateProfileDto): Promise<PublicUser> {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, phone: true },
+    });
+    if (!existing) throw new NotFoundException('User not found.');
+
+    const email =
+      input.email === undefined
+        ? existing.email
+        : input.email === null
+          ? null
+          : normalizeEmail(input.email);
+    let phone = existing.phone;
+    if (input.phone !== undefined) {
+      phone = input.phone === null ? null : normalizeIranianPhone(input.phone);
+      if (input.phone !== null && !phone) {
+        throw new BadRequestException('Provide a valid Iranian mobile number.');
+      }
+    }
+    if (!email && !phone) {
+      throw new BadRequestException('Keep at least one email address or Iranian mobile number.');
+    }
+
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          ...(input.fullName !== undefined ? { fullName: input.fullName.trim() } : {}),
+          ...(input.email !== undefined ? { email } : {}),
+          ...(input.phone !== undefined ? { phone } : {}),
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Unable to update profile with the provided details.');
+      }
+      throw error;
+    }
+
+    const updated = await this.getPublicUser(userId);
+    if (!updated) throw new NotFoundException('User not found.');
+    return updated;
   }
 }

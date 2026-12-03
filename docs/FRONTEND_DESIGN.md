@@ -75,6 +75,17 @@ according to the ISO currency fraction digits supplied by `Intl`, preserving
 their stored minor-unit amount. The original amount is parsed as `BigInt`; no
 floating-point arithmetic is used.
 
+## Customer account and cart
+
+Customer routes use the same RTL tokens and Persian field styles as the
+storefront. The short-lived access token stays in module memory; refresh relies
+on the API's HttpOnly cookie. Account routes preserve safe internal `next`
+paths, and the cart renders only server-derived current prices. Currency groups
+are shown separately. Unavailable cart records remain visible until the
+customer removes them. The storefront does not offer a cart action for
+accommodation and activity products because their required booking selections
+are not modeled yet.
+
 `formatJalaliDate` and `formatJalaliDateTime` use the built-in `Intl` Persian
 calendar and `Asia/Tehran` timezone. API timestamps remain unchanged and only
 their presentation is localized.

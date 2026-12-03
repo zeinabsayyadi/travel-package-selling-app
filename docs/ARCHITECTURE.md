@@ -15,8 +15,10 @@ interceptor encodes JavaScript `bigint` values as JSON decimal strings.
 
 ## API modules
 
-- `auth`, `users`, and `authorization` implement access tokens, refresh
-  sessions, roles, and current permission checks.
+- `auth`, `users`, and `authorization` implement customer account sessions,
+  profile/password updates, roles, and current permission checks.
+- `cart` owns the authenticated customer's persistent cart and derives current
+  public prices from product records; it does not place orders or bookings.
 - `destinations` manages the public destination directory and administrative
   hierarchy and image metadata.
 - `suppliers` manages supplier records for staff; there is no supplier portal.
@@ -45,9 +47,9 @@ adapter boundary.
 
 ## Current boundaries
 
-The API supports catalog administration and public browsing. The Next.js
-storefront consumes the public catalogue endpoints. The application does not
-implement cart checkout, order placement, payment processing, booking
-fulfillment, or supplier self-service. Existing order, booking, and payment
-tables remain persistence foundations and are not exposed as business
+The API supports catalog administration, public browsing, customer accounts,
+and persistent carts. The Next.js storefront consumes these endpoints. The
+application does not implement checkout, order placement, payment processing,
+booking fulfillment, or supplier self-service. Existing order, booking, and
+payment tables remain persistence foundations and are not exposed as business
 workflows.

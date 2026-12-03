@@ -35,6 +35,37 @@ strings; `minDurationDays` and `maxDurationDays` apply to trip packages. Public
 responses omit provider identity, supplier costs, administrative notes, and
 private contacts.
 
+## Customer accounts and cart
+
+Authentication responses contain the short-lived access token and safe user
+profile. The refresh token is only an HttpOnly cookie. State-changing auth
+requests require an exact configured `Origin`; see
+[`AUTHENTICATION.md`](AUTHENTICATION.md).
+
+| Method | Path                  | Access                | Description                                                    |
+| ------ | --------------------- | --------------------- | -------------------------------------------------------------- |
+| POST   | `/auth/register`      | Public                | Register a customer, assign `CUSTOMER`, and open a session.    |
+| POST   | `/auth/login`         | Public                | Authenticate with email or phone and password.                 |
+| POST   | `/auth/refresh`       | Refresh cookie        | Rotate refresh session.                                        |
+| POST   | `/auth/logout`        | Refresh cookie        | Revoke current refresh-token family.                           |
+| GET    | `/auth/me`            | Bearer token          | Read safe customer profile.                                    |
+| PATCH  | `/auth/me`            | Bearer token          | Update name and contact details.                               |
+| PATCH  | `/auth/password`      | Bearer token          | Change password and revoke refresh sessions.                   |
+| POST   | `/auth/logout-all`    | Bearer token          | Revoke all refresh sessions.                                   |
+| GET    | `/cart`               | Customer bearer token | Read the caller's persistent cart and current prices.          |
+| POST   | `/cart/items`         | Customer bearer token | Add a supported product; accepts product ID and quantity only. |
+| PATCH  | `/cart/items/:itemId` | Customer bearer token | Set quantity from 1 to 99.                                     |
+| DELETE | `/cart/items/:itemId` | Customer bearer token | Remove an owned cart item.                                     |
+| DELETE | `/cart/items`         | Customer bearer token | Clear the caller's cart.                                       |
+
+The cart currently accepts published trip packages with a valid duration and
+flights with a future departure and later arrival. Accommodation and activity
+items are rejected because the current model cannot persist their required
+dates, room/guest selections, schedule, or capacity. Prices come from the
+current product record; stale items remain visible as unavailable with no
+price and are excluded from grouped currency subtotals. Mixed currencies are
+never added together. Cart and auth mutation responses reject unknown fields.
+
 ## Admin destinations
 
 Permission names: `destinations.read` for reads and `destinations.manage` for

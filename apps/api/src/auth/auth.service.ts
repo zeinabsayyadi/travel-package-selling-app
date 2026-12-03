@@ -16,6 +16,7 @@ import { UsersService, type PublicUser } from '../users/users.service.js';
 import { normalizeEmail, normalizeIranianPhone, normalizeLoginIdentifier } from './identity.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
+import type { ChangePasswordDto } from './dto/change-password.dto.js';
 
 export interface AuthResult {
   accessToken: string;
@@ -70,10 +71,7 @@ export class AuthService implements OnModuleInit {
 
     const duplicate = await this.prisma.user.findFirst({
       where: {
-        OR: [
-          ...(email ? [{ email }] : []),
-          ...(phone ? [{ phone }] : []),
-        ],
+        OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])],
       },
       select: { id: true },
     });
@@ -123,9 +121,8 @@ export class AuthService implements OnModuleInit {
     const identifier = normalizeLoginIdentifier(input.identifier);
     const user = identifier
       ? await this.prisma.user.findFirst({
-          where: identifier.kind === 'email'
-            ? { email: identifier.value }
-            : { phone: identifier.value },
+          where:
+            identifier.kind === 'email' ? { email: identifier.value } : { phone: identifier.value },
           select: { id: true, passwordHash: true, status: true },
         })
       : null;
@@ -231,14 +228,48 @@ export class AuthService implements OnModuleInit {
     });
   }
 
+  async changePassword(userId: string, input: ChangePasswordDto): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true, status: true },
+    });
+    if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
+      throw new UnauthorizedException('Current password is incorrect.');
+    }
+
+    let matches = false;
+    try {
+      matches = await argon2.verify(user.passwordHash, input.currentPassword);
+    } catch {
+      matches = false;
+    }
+    if (!matches) throw new UnauthorizedException('Current password is incorrect.');
+    if (input.currentPassword === input.newPassword) {
+      throw new BadRequestException('Choose a password different from the current password.');
+    }
+
+    const passwordHash = await argon2.hash(input.newPassword, { type: argon2.argon2id });
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.authSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+    ]);
+  }
+
   private async issueCredentials(userId: string, refreshToken: string): Promise<AuthResult> {
     const user = await this.usersService.getPublicUser(userId);
     if (!user) throw new UnauthorizedException('Invalid credentials.');
 
-    const accessToken = await this.jwtService.signAsync({}, {
-      subject: userId,
-      jwtid: randomUUID(),
-    });
+    const accessToken = await this.jwtService.signAsync(
+      {},
+      {
+        subject: userId,
+        jwtid: randomUUID(),
+      },
+    );
     return {
       accessToken,
       expiresIn: this.accessTtlSeconds,

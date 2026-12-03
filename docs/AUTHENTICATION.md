@@ -56,7 +56,10 @@ multi-instance deployment needs a shared rate-limit store before relying on
 aggregate limits.
 
 `CORS_ORIGINS` is a comma-separated allowlist of exact origins; wildcard
-origins are rejected. Production origins must use HTTPS. `TRUST_PROXY_HOPS`
+origins are rejected. Auth state-changing routes also require an exact allowed
+`Origin` header, including routes that rely on the refresh cookie. This is the
+application's CSRF origin check; browser clients must send their configured
+storefront origin. Production origins must use HTTPS. `TRUST_PROXY_HOPS`
 defaults to zero and should be set to the exact trusted proxy hop count when
 running behind a known reverse proxy. Helmet security headers are enabled;
 HSTS is enabled only in production.
@@ -70,15 +73,24 @@ Never commit or log it. Issuer and audience are explicit configuration values.
 The API is prefixed `/api/v1`; OpenAPI documentation is available at
 `/api/docs`.
 
-| Method | Path | Access | Behavior |
-| --- | --- | --- | --- |
-| POST | `/api/v1/auth/register` | Public | Create customer and return access token; set refresh cookie. |
-| POST | `/api/v1/auth/login` | Public | Generic credential errors; return access token and set refresh cookie. |
-| POST | `/api/v1/auth/refresh` | Refresh cookie | Rotate session and return a new access token. |
-| POST | `/api/v1/auth/logout` | Refresh cookie | Revoke refresh-token family and clear cookie. |
-| GET | `/api/v1/auth/me` | Bearer token | Return the safe current-user profile and roles. |
-| POST | `/api/v1/auth/logout-all` | Bearer token | Revoke all refresh sessions and clear cookie. |
+| Method | Path                      | Access         | Behavior                                                                             |
+| ------ | ------------------------- | -------------- | ------------------------------------------------------------------------------------ |
+| POST   | `/api/v1/auth/register`   | Public         | Create customer and return access token; set refresh cookie.                         |
+| POST   | `/api/v1/auth/login`      | Public         | Generic credential errors; return access token and set refresh cookie.               |
+| POST   | `/api/v1/auth/refresh`    | Refresh cookie | Rotate session and return a new access token.                                        |
+| POST   | `/api/v1/auth/logout`     | Refresh cookie | Revoke refresh-token family and clear cookie.                                        |
+| GET    | `/api/v1/auth/me`         | Bearer token   | Return the safe current-user profile and roles.                                      |
+| PATCH  | `/api/v1/auth/me`         | Bearer token   | Update name, email, and/or phone; at least one contact remains required.             |
+| PATCH  | `/api/v1/auth/password`   | Bearer token   | Verify and replace password; revokes refresh sessions and clears the current cookie. |
+| POST   | `/api/v1/auth/logout-all` | Bearer token   | Revoke all refresh sessions and clear cookie.                                        |
 
 Invalid login identifiers and passwords use the same `401` response. Duplicate
 registration returns a generic `409` without identifying which contact field
 conflicted. A valid registration response does not imply contact verification.
+
+The web app keeps the short-lived access token in module memory. It is not
+written to local or session storage. Refresh uses the HttpOnly cookie and a
+single-flight request in one tab; browsers with Web Locks also serialize
+refresh rotation across tabs. Browsers without Web Locks can still race if two
+tabs refresh simultaneously. The storefront and API should remain same-site
+for the configured `SameSite=Lax` refresh cookie to be sent.

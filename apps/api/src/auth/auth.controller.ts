@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -24,11 +26,13 @@ import { Throttle } from '@nestjs/throttler';
 import { parseCookie } from 'cookie';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../authorization/current-user.decorator.js';
-import type { AuthenticatedPrincipal } from '../users/users.service.js';
+import { UsersService, type AuthenticatedPrincipal } from '../users/users.service.js';
 import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthService, type AuthResult } from './auth.service.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { UpdateProfileDto } from '../users/dto/update-profile.dto.js';
 
 const REFRESH_COOKIE = 'refresh_token';
 const AUTH_COOKIE_PATH = '/api/v1/auth';
@@ -46,6 +50,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly config: ConfigService,
+    private readonly usersService: UsersService,
   ) {}
 
   @Post('register')
@@ -54,9 +59,11 @@ export class AuthController {
   @ApiBody({ type: RegisterDto })
   @ApiCreatedResponse({ description: 'Account created; contact details are unverified.' })
   async register(
+    @Req() request: Request,
     @Body() input: RegisterDto,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponse> {
+    this.requireTrustedOrigin(request.headers.origin);
     return this.completeAuthentication(await this.authService.register(input), response);
   }
 
@@ -68,9 +75,11 @@ export class AuthController {
   @ApiOkResponse({ description: 'Access token and safe user profile.' })
   @ApiUnauthorizedResponse({ description: 'Invalid credentials.' })
   async login(
+    @Req() request: Request,
     @Body() input: LoginDto,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponse> {
+    this.requireTrustedOrigin(request.headers.origin);
     return this.completeAuthentication(await this.authService.login(input), response);
   }
 
@@ -85,11 +94,9 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponse> {
+    this.requireTrustedOrigin(request.headers.origin);
     const token = this.readRefreshCookie(request);
-    return this.completeAuthentication(
-      await this.authService.rotateRefreshToken(token),
-      response,
-    );
+    return this.completeAuthentication(await this.authService.rotateRefreshToken(token), response);
   }
 
   @Post('logout')
@@ -101,6 +108,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ success: true }> {
+    this.requireTrustedOrigin(request.headers.origin);
     await this.authService.logout(this.readRefreshCookie(request));
     this.clearRefreshCookie(response);
     return { success: true };
@@ -122,19 +130,63 @@ export class AuthController {
     };
   }
 
+  @Patch('me')
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update the current customer profile' })
+  @ApiBody({ type: UpdateProfileDto })
+  @ApiOkResponse({ description: 'Updated safe customer profile.' })
+  async updateMe(
+    @Req() request: Request,
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Body() input: UpdateProfileDto,
+  ) {
+    this.requireTrustedOrigin(request.headers.origin);
+    return this.usersService.updateProfile(user.id, input);
+  }
+
+  @Patch('password')
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Change the current customer password and revoke refresh sessions' })
+  @ApiBody({ type: ChangePasswordDto })
+  @ApiOkResponse({ description: 'Password changed; all refresh sessions were revoked.' })
+  async changePassword(
+    @Req() request: Request,
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Body() input: ChangePasswordDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ success: true }> {
+    this.requireTrustedOrigin(request.headers.origin);
+    await this.authService.changePassword(user.id, input);
+    this.clearRefreshCookie(response);
+    return { success: true };
+  }
+
   @Post('logout-all')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Revoke all refresh-token sessions for the current user' })
-  @ApiOkResponse({ description: 'Refresh sessions revoked; access tokens remain valid until expiry.' })
+  @ApiOkResponse({
+    description: 'Refresh sessions revoked; access tokens remain valid until expiry.',
+  })
   async logoutAll(
+    @Req() request: Request,
     @CurrentUser() user: AuthenticatedPrincipal,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ success: true }> {
+    this.requireTrustedOrigin(request.headers.origin);
     await this.authService.logoutAll(user.id);
     this.clearRefreshCookie(response);
     return { success: true };
+  }
+
+  private requireTrustedOrigin(origin: string | undefined): void {
+    const allowedOrigins = this.config.getOrThrow<string[]>('CORS_ORIGINS');
+    if (!origin || !allowedOrigins.includes(origin)) {
+      throw new ForbiddenException('Request origin is not allowed.');
+    }
   }
 
   private completeAuthentication(result: AuthResult, response: Response): AuthResponse {

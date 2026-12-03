@@ -14,6 +14,7 @@ import type { Product, ProductType } from '@/types/catalog';
 import { formatMoney } from '@/lib/format/money';
 import { formatJalaliDateTime, formatPersianNumber } from '@/lib/format/date';
 import { ProductGallery } from '@/components/products/product-gallery';
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 
 const productTypeName: Record<ProductType, string> = {
   TRIP_PACKAGE: 'بستهٔ سفر',
@@ -330,6 +331,7 @@ export function ProductDetail({ product }: { product: Product }) {
               </strong>
               <small>قیمت مطابق اطلاعات منتشرشدهٔ محصول است.</small>
             </div>
+            <AddToCartButton product={product} />
             <Link className="button button-primary detail-back-link" href="/products">
               بازگشت به فهرست سفرها <ArrowLeft size={17} />
             </Link>

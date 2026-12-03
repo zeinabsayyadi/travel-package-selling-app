@@ -17,13 +17,17 @@
   development-only catalogue samples, and API/SSR validation across all four
   product types. Browser viewport screenshots remain a manual check because
   this workspace has no browser automation.
+- **Phase 5 — Customer accounts and persistent cart:** account registration,
+  login/session restoration, profile and password management, customer-owned
+  PostgreSQL carts, current-price validation, and storefront account/cart UI.
 
 ## Remaining phases
 
-- **Later — Commerce workflows:** cart, checkout, orders, payment-provider
+- **Later — Commerce workflows:** checkout, orders, payment-provider
   integration, booking fulfillment, and customer order history.
 - **Later — Supplier operations:** supplier self-service portal and related
   onboarding/workflow controls.
 
 Phase ordering and scope require product-owner approval before implementation.
-Phase 4.1 is complete. Phase 5 has not started.
+Phase 5 does not include checkout, order placement, payments, bookings, or
+supplier integrations. Those remain later phases and require separate approval.

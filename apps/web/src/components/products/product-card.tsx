@@ -4,6 +4,7 @@ import type { Product, ProductType } from '@/types/catalog';
 import { formatMoney } from '@/lib/format/money';
 import { formatPersianNumber } from '@/lib/format/date';
 import { RemoteImage } from '@/components/ui/remote-image';
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 
 const typeNames: Record<ProductType, string> = {
   TRIP_PACKAGE: 'بستهٔ سفر',
@@ -51,6 +52,7 @@ export function ProductCard({ product }: { product: Product }) {
             <ArrowUpLeft size={19} />
           </Link>
         </div>
+        <AddToCartButton product={product} compact />
       </div>
     </article>
   );

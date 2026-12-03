@@ -23,15 +23,23 @@ let app: import('@nestjs/common').INestApplication;
 let prisma: PrismaService;
 
 function cookiePair(response: Response): string {
-  const header = response.headers.getSetCookie().find((value) => value.startsWith('refresh_token='));
+  const header = response.headers
+    .getSetCookie()
+    .find((value) => value.startsWith('refresh_token='));
   assert.ok(header, 'refresh cookie should be set');
   return header.split(';', 1)[0];
 }
 
-async function post(path: string, body?: unknown, cookie?: string): Promise<Response> {
+async function post(
+  path: string,
+  body?: unknown,
+  cookie?: string,
+  origin = 'http://localhost:3000',
+): Promise<Response> {
   return fetch(`${baseUrl}${path}`, {
     method: 'POST',
     headers: {
+      origin,
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       ...(cookie ? { cookie } : {}),
     },
@@ -83,9 +91,9 @@ test('registration, login, refresh rotation, logout, disabled accounts, and RBAC
 
   const registrationCookie = cookiePair(registration);
   assert.match(registrationCookie, /^refresh_token=[A-Za-z0-9_-]+$/);
-  const registrationCookieHeader = registration.headers.getSetCookie().find((value) =>
-    value.startsWith('refresh_token='),
-  );
+  const registrationCookieHeader = registration.headers
+    .getSetCookie()
+    .find((value) => value.startsWith('refresh_token='));
   assert.ok(registrationCookieHeader);
   assert.match(registrationCookieHeader, /HttpOnly/i);
   assert.match(registrationCookieHeader, /SameSite=Lax/i);
@@ -96,12 +104,24 @@ test('registration, login, refresh rotation, logout, disabled accounts, and RBAC
     select: {
       id: true,
       passwordHash: true,
-      roles: { select: { role: { select: { name: true, permissions: { select: { permission: { select: { key: true } } } } } } } },
+      roles: {
+        select: {
+          role: {
+            select: {
+              name: true,
+              permissions: { select: { permission: { select: { key: true } } } },
+            },
+          },
+        },
+      },
     },
   });
   assert.ok(user.passwordHash?.startsWith('$argon2id$'));
   assert.notEqual(user.passwordHash, password);
-  assert.deepEqual(user.roles.map(({ role }) => role.name), ['CUSTOMER']);
+  assert.deepEqual(
+    user.roles.map(({ role }) => role.name),
+    ['CUSTOMER'],
+  );
   assert.deepEqual(
     user.roles.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.key)),
     ['products.read'],
@@ -174,6 +194,14 @@ test('registration, login, refresh rotation, logout, disabled accounts, and RBAC
   assert.equal(login.status, 200);
   const loginBody = await login.json();
   const loginCookie = cookiePair(login);
+
+  const csrfLogout = await post(
+    '/api/v1/auth/logout',
+    undefined,
+    loginCookie,
+    'https://attacker.example',
+  );
+  assert.equal(csrfLogout.status, 403);
 
   const logout = await post('/api/v1/auth/logout', undefined, loginCookie);
   assert.equal(logout.status, 200);

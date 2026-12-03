@@ -17,3 +17,12 @@ export function countActiveProductFilters(filters: ActiveProductFilterValues): n
     Boolean(filters.minDurationDays || filters.maxDurationDays),
   ].filter(Boolean).length;
 }
+
+export function replaceProductTypeParam(currentSearch: string, productType: string): string {
+  const params = new URLSearchParams(currentSearch);
+  if (productType) params.set('type', productType);
+  else params.delete('type');
+  params.delete('page');
+  const query = params.toString();
+  return query ? `/products?${query}` : '/products';
+}

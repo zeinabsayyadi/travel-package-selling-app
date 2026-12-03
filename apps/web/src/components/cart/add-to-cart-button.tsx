@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag } from 'lucide-react';
+import { Minus, Plus, ShoppingBag } from 'lucide-react';
 import { useCustomer } from '@/components/auth/customer-provider';
 import { cartEligibility } from '@/lib/api/cart-eligibility';
 import type { Product } from '@/types/catalog';
+import { formatMoney } from '@/lib/format/money';
+import { formatPersianNumber } from '@/lib/format/date';
 
 export function AddToCartButton({
   product,
@@ -19,6 +21,7 @@ export function AddToCartButton({
   const eligibility = cartEligibility(product);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
+  const [quantity, setQuantity] = useState(1);
 
   if (!eligibility.supported) {
     return (
@@ -36,7 +39,7 @@ export function AddToCartButton({
     }
     setPending(true);
     try {
-      await addToCart(product.id);
+      await addToCart(product.id, quantity);
       setMessage('به سبد خرید اضافه شد.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'افزودن به سبد انجام نشد.');
@@ -47,6 +50,37 @@ export function AddToCartButton({
 
   return (
     <div className={`add-to-cart${compact ? ' is-compact' : ''}`}>
+      <div className="add-to-cart-controls">
+        <span>{product.type === 'FLIGHT' ? 'تعداد مسافر' : 'تعداد مسافر'}</span>
+        <div className="quantity-control" aria-label="تعداد مسافران">
+          <button
+            type="button"
+            aria-label="افزایش تعداد"
+            disabled={pending || quantity >= 99}
+            onClick={() => setQuantity((value) => Math.min(99, value + 1))}
+          >
+            <Plus size={15} />
+          </button>
+          <span>{formatPersianNumber(quantity)}</span>
+          <button
+            type="button"
+            aria-label="کاهش تعداد"
+            disabled={pending || quantity <= 1}
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+          >
+            <Minus size={15} />
+          </button>
+        </div>
+      </div>
+      {!compact && /^\d+$/.test(product.priceAmount) && (
+        <p className="add-to-cart-line-total">
+          جمع این انتخاب:{' '}
+          {formatMoney(
+            (BigInt(product.priceAmount) * BigInt(quantity)).toString(),
+            product.currencyCode,
+          )}
+        </p>
+      )}
       <button className="button button-secondary" type="button" onClick={onAdd} disabled={pending}>
         <ShoppingBag size={17} aria-hidden="true" />
         {pending

@@ -10,6 +10,7 @@ import type { PageResult, Product, ProductQuery, ProductType } from '@/types/cat
 import { formatPersianNumber } from '@/lib/format/date';
 import { ProductFilters } from '@/components/products/product-filters';
 import { countActiveProductFilters } from '@/lib/format/product-filters';
+import { ProductTypeFilter } from '@/components/products/product-type-filter';
 
 export const metadata: Metadata = {
   title: 'فهرست سفرها',
@@ -269,16 +270,7 @@ export default async function ProductsPage({
                   placeholder="نام سفر یا مقصد"
                 />
               </label>
-              <label className="field-label">
-                نوع سفر
-                <select name="type" defaultValue={type ?? ''}>
-                  <option value="">همهٔ انواع</option>
-                  <option value="TRIP_PACKAGE">بستهٔ سفر</option>
-                  <option value="FLIGHT">پرواز</option>
-                  <option value="ACCOMMODATION">اقامت</option>
-                  <option value="ACTIVITY">تجربه</option>
-                </select>
-              </label>
+              <ProductTypeFilter value={type ?? ''} />
               <label className="field-label">
                 مقصد
                 <select name="destinationId" defaultValue={valueOf(params.destinationId)}>

@@ -1,42 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
-
-const cartProductSelect = {
-  id: true,
-  title: true,
-  slug: true,
-  type: true,
-  status: true,
-  archivedAt: true,
-  sellingPriceAmount: true,
-  sellingCurrencyCode: true,
-  provider: { select: { status: true, archivedAt: true } },
-  images: {
-    orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }],
-    take: 1,
-    select: { imageUrl: true, altText: true },
-  },
-  destinations: {
-    where: { destination: { isActive: true, archivedAt: null } },
-    orderBy: { position: 'asc' },
-    select: { destination: { select: { name: true, slug: true } } },
-  },
-  travelPackage: {
-    select: {
-      status: true,
-      durationDays: true,
-      destinations: {
-        where: { destination: { isActive: true, archivedAt: null } },
-        orderBy: { position: 'asc' },
-        select: { destination: { select: { name: true, slug: true } } },
-      },
-    },
-  },
-  flight: { select: { departureAt: true, arrivalAt: true } },
-} satisfies Prisma.ProductSelect;
-
-type CartProduct = Prisma.ProductGetPayload<{ select: typeof cartProductSelect }>;
+import { cartProductSelect, unavailableProductReason, type CartProduct } from './cart-product.js';
 
 const cartInclude = {
   items: {
@@ -113,16 +78,26 @@ export class CartService {
   }
 
   async removeItem(userId: string, itemId: string): Promise<{ success: true }> {
-    const deleted = await this.prisma.cartItem.deleteMany({
-      where: { id: itemId, cart: { userId } },
+    const deleted = await this.prisma.$transaction(async (transaction) => {
+      const cart = await transaction.cart.findUnique({ where: { userId }, select: { id: true } });
+      if (!cart) return 0;
+      await transaction.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
+      const result = await transaction.cartItem.deleteMany({
+        where: { id: itemId, cartId: cart.id },
+      });
+      return result.count;
     });
-    if (deleted.count !== 1) throw new NotFoundException('Cart item not found.');
+    if (deleted !== 1) throw new NotFoundException('Cart item not found.');
     return { success: true };
   }
 
   async clearCart(userId: string): Promise<{ success: true }> {
-    const cart = await this.prisma.cart.findUnique({ where: { userId }, select: { id: true } });
-    if (cart) await this.prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
+    await this.prisma.$transaction(async (transaction) => {
+      const cart = await transaction.cart.findUnique({ where: { userId }, select: { id: true } });
+      if (!cart) return;
+      await transaction.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
+      await transaction.cartItem.deleteMany({ where: { cartId: cart.id } });
+    });
     return { success: true };
   }
 
@@ -136,44 +111,8 @@ export class CartService {
   }
 
   private assertPurchasable(product: CartProduct): void {
-    const reason = this.unavailableReason(product);
+    const reason = unavailableProductReason(product);
     if (reason) throw new BadRequestException(reason);
-  }
-
-  private unavailableReason(product: CartProduct): string | null {
-    if (
-      product.status !== 'PUBLISHED' ||
-      product.archivedAt ||
-      product.provider.status !== 'ACTIVE' ||
-      product.provider.archivedAt
-    ) {
-      return 'این محصول دیگر منتشرشده یا در دسترس نیست.';
-    }
-
-    if (product.type === 'TRIP_PACKAGE') {
-      if (
-        product.travelPackage?.status !== 'PUBLISHED' ||
-        product.travelPackage.durationDays < 1 ||
-        product.travelPackage.destinations.length === 0
-      ) {
-        return 'اطلاعات بستهٔ سفر کامل یا منتشرشده نیست.';
-      }
-      return null;
-    }
-
-    if (product.type === 'FLIGHT') {
-      const flight = product.flight;
-      if (!flight?.departureAt || !flight.arrivalAt || flight.arrivalAt <= flight.departureAt) {
-        return 'این پرواز زمان رفت‌وبرگشت مشخص و معتبری ندارد.';
-      }
-      if (flight.departureAt <= new Date()) return 'زمان این پرواز گذشته است.';
-      if (product.destinations.length === 0) return 'مقصد فعالی برای این پرواز ثبت نشده است.';
-      return null;
-    }
-
-    return product.type === 'ACCOMMODATION'
-      ? 'افزودن اقامتگاه فعلاً ممکن نیست؛ تاریخ اقامت و موجودی در سامانه ثبت نمی‌شود.'
-      : 'افزودن تجربه فعلاً ممکن نیست؛ زمان‌بندی و ظرفیت در سامانه ثبت نمی‌شود.';
   }
 
   private toResponse(cart: Prisma.CartGetPayload<{ include: typeof cartInclude }>) {
@@ -181,7 +120,7 @@ export class CartService {
     let itemCount = 0;
     const items = cart.items.map((item) => {
       const product = item.product;
-      const unavailableReason = this.unavailableReason(product);
+      const unavailableReason = unavailableProductReason(product);
       const available = unavailableReason === null;
       const currencyCode = available ? product.sellingCurrencyCode.trim() : null;
       const unitPriceAmount = available ? product.sellingPriceAmount.toString(10) : null;

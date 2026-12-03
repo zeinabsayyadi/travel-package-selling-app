@@ -57,6 +57,26 @@ requests require an exact configured `Origin`; see
 | PATCH  | `/cart/items/:itemId` | Customer bearer token | Set quantity from 1 to 99.                                     |
 | DELETE | `/cart/items/:itemId` | Customer bearer token | Remove an owned cart item.                                     |
 | DELETE | `/cart/items`         | Customer bearer token | Clear the caller's cart.                                       |
+| POST   | `/checkout`           | Customer bearer token | Create one pending order from the caller's reviewed cart.      |
+
+`POST /checkout` requires an `Idempotency-Key` header (8–128 visible ASCII
+characters) and a body shaped as
+`{ "items": [{ "cartItemId": "<uuid>", "quantity": 2 }] }`. The body identifies
+only the reviewed cart rows and quantities; all product details, availability,
+prices, currencies, and totals are re-read from the database. The submitted
+cart rows must still match the current cart. The endpoint accepts only
+published trip packages and valid future flights, rejects mixed-currency carts,
+and creates an order with `PENDING` status without creating a payment or
+confirming any booking. The response includes the order UUID/reference,
+pending status, exact decimal-string total, currency, and customer-safe item
+snapshots; supplier costs and internal notes are omitted.
+
+The idempotency key is scoped to the authenticated customer and stored with a
+hash of the cart-row/quantity selection. A same-key retry returns the original
+order; using the key for a different selection returns HTTP 409. Order creation,
+the idempotency record, and clearing the customer's cart commit atomically.
+Cart mutations and checkout serialize on the customer's cart row. Failed
+checkout leaves the cart unchanged.
 
 The cart currently accepts published trip packages with a valid duration and
 flights with a future departure and later arrival. Accommodation and activity

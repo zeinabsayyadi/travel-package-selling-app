@@ -123,19 +123,20 @@ model Traveler {
 }
 
 model User {
-  id           String        @id @default(uuid()) @db.Uuid
-  fullName     String        @db.VarChar(160)
-  email        String?       @unique @db.VarChar(254)
-  phone        String?       @unique @db.VarChar(32)
-  passwordHash String?       @db.VarChar(255)
-  status       UserStatus    @default(ACTIVE)
-  roles        UserRole[]
-  carts        Cart[]
-  orders       Order[]
-  bookings     Booking[]
-  authSessions AuthSession[]
-  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  id               String            @id @default(uuid()) @db.Uuid
+  fullName         String            @db.VarChar(160)
+  email            String?           @unique @db.VarChar(254)
+  phone            String?           @unique @db.VarChar(32)
+  passwordHash     String?           @db.VarChar(255)
+  status           UserStatus        @default(ACTIVE)
+  roles            UserRole[]
+  carts            Cart[]
+  orders           Order[]
+  checkoutRequests CheckoutRequest[]
+  bookings         Booking[]
+  authSessions     AuthSession[]
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
 }
 
 model Role {
@@ -452,19 +453,33 @@ model CartItem {
 }
 
 model Order {
-  id           String      @id @default(uuid()) @db.Uuid
-  userId       String      @db.Uuid
-  status       OrderStatus @default(PENDING)
-  totalAmount  BigInt
-  currencyCode String      @db.Char(3)
-  user         User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items        OrderItem[]
-  payments     Payment[]
-  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  status          OrderStatus      @default(PENDING)
+  totalAmount     BigInt
+  currencyCode    String           @db.Char(3)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+  payments        Payment[]
+  checkoutRequest CheckoutRequest?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+model CheckoutRequest {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.VarChar(128)
+  requestHash    String   @db.Char(64)
+  orderId        String   @unique @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, idempotencyKey])
 }
 
 model OrderItem {

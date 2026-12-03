@@ -63,7 +63,9 @@ the deployment environment, not source control.
   store purchases separately; order items keep a product and component snapshot
   so later catalog changes do not rewrite history. Sale and supplier-cost
   amounts have separate currency codes. A database trigger rejects changes or
-  deletes to a purchased item's snapshot and monetary fields.
+  deletes to a purchased item's snapshot and monetary fields. `CheckoutRequest`
+  stores a customer-scoped idempotency key and request hash linked uniquely to
+  the created order, preventing duplicate orders on retried checkout requests.
 - `Booking` retains the earlier traveler/package relationship and can also link
   to a user and order item. Fulfillment status is separate from payment status.
   `Payment` stores payment attempts and provider references, but no payment
@@ -150,10 +152,12 @@ suppliers. Administrative supplier contacts, notes, and package supplier costs
 remain behind staff permissions. Images are external URL metadata; the API does
 not accept file uploads.
 
-Cart, checkout, orders, booking workflows, payment processing, supplier portal,
-and marketplace frontend flows remain future work. `Traveler` and `Booking`
-remain for compatibility with the initial migration; new customer/order
-relations use `User`, `Order`, and `OrderItem`.
+The cart and transactional checkout are implemented for supported trip
+packages and flights. Checkout creates pending orders with immutable item
+snapshots; payment processing, booking workflows, customer order history,
+administrative order tools, and supplier portal remain future work. `Traveler`
+and `Booking` remain for compatibility with the initial migration; new
+customer/order relations use `User`, `Order`, and `OrderItem`.
 
 Phase 3 adds one additive migration. Apply committed migrations with
 `corepack pnpm db:deploy`; development workflows must not reset the application

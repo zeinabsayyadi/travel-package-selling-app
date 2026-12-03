@@ -2821,6 +2821,20 @@ select:focus-visible {
   text-align: center;
   font-size: 12px;
 }
+.add-to-cart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.add-to-cart-line-total {
+  margin: 0 0 9px;
+  color: var(--forest-deep);
+  font-size: 11px;
+}
 .cart-stale-message {
   display: grid;
   gap: 4px;
@@ -2861,6 +2875,20 @@ select:focus-visible {
   padding-top: 12px;
   border-top: 1px solid var(--border);
   line-height: 1.9;
+}
+.checkout-submit {
+  width: 100%;
+  margin-top: 12px;
+}
+.checkout-confirmation {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.checkout-confirmation h2,
+.checkout-confirmation p {
+  margin: 0;
 }
 .feedback-card.cart-empty {
   display: grid;

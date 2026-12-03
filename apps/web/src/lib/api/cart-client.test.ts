@@ -4,6 +4,7 @@ import { setAccessToken } from './auth-client.ts';
 import {
   addCartProduct,
   clearCart,
+  createCheckoutOrder,
   getCart,
   removeCartItem,
   setCartItemQuantity,
@@ -52,6 +53,43 @@ test('cart client uses authenticated cart routes and accepts an empty persistent
     );
     assert.deepEqual(JSON.parse(requests[1]!.body!), { productId: 'product-id', quantity: 2 });
     assert.deepEqual(JSON.parse(requests[2]!.body!), { quantity: 3 });
+  } finally {
+    setAccessToken(null);
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('checkout client sends only reviewed cart rows and preserves the idempotency key', async () => {
+  let requestUrl = '';
+  let requestInit: RequestInit | undefined;
+  globalThis.fetch = async (input, init) => {
+    requestUrl = String(input);
+    requestInit = init;
+    return new Response(
+      JSON.stringify({
+        orderId: 'order-id',
+        orderReference: 'ORDER-ID',
+        status: 'PENDING',
+        totalAmount: '27021597764222985',
+        currencyCode: 'TOM',
+        createdAt: '2030-01-01T00:00:00.000Z',
+        items: [],
+      }),
+      { status: 201, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  setAccessToken('in-memory-access-token');
+  try {
+    const order = await createCheckoutOrder(
+      [{ cartItemId: 'cart-item-id', quantity: 3 }],
+      'retry-key-123456',
+    );
+    assert.equal(new URL(requestUrl).pathname, '/api/v1/checkout');
+    assert.equal(new Headers(requestInit?.headers).get('idempotency-key'), 'retry-key-123456');
+    assert.deepEqual(JSON.parse(String(requestInit?.body)), {
+      items: [{ cartItemId: 'cart-item-id', quantity: 3 }],
+    });
+    assert.equal(order.status, 'PENDING');
   } finally {
     setAccessToken(null);
     globalThis.fetch = originalFetch;

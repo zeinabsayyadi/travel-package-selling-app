@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 
 const prisma = new PrismaService();
@@ -82,5 +83,56 @@ test('database prevents purchased order item snapshots from changing', async () 
         data: { productTitleSnapshot: 'Changed snapshot' },
       });
     }),
+  );
+});
+
+test('checkout idempotency is unique per customer and safely rolls duplicate inserts back', async () => {
+  await assert.rejects(
+    prisma.$transaction(async (transaction) => {
+      const firstUser = await transaction.user.create({
+        data: { fullName: 'Temporary checkout idempotency user one' },
+      });
+      const secondUser = await transaction.user.create({
+        data: { fullName: 'Temporary checkout idempotency user two' },
+      });
+      const firstOrder = await transaction.order.create({
+        data: { userId: firstUser.id, totalAmount: 100n, currencyCode: 'TOM' },
+      });
+      const secondOrder = await transaction.order.create({
+        data: { userId: secondUser.id, totalAmount: 100n, currencyCode: 'TOM' },
+      });
+      const duplicateOrder = await transaction.order.create({
+        data: { userId: firstUser.id, totalAmount: 100n, currencyCode: 'TOM' },
+      });
+      const idempotencyKey = 'integration-checkout-key';
+      const requestHash = 'a'.repeat(64);
+
+      await transaction.checkoutRequest.create({
+        data: {
+          userId: firstUser.id,
+          orderId: firstOrder.id,
+          idempotencyKey,
+          requestHash,
+        },
+      });
+      await transaction.checkoutRequest.create({
+        data: {
+          userId: secondUser.id,
+          orderId: secondOrder.id,
+          idempotencyKey,
+          requestHash,
+        },
+      });
+      await transaction.checkoutRequest.create({
+        data: {
+          userId: firstUser.id,
+          orderId: duplicateOrder.id,
+          idempotencyKey,
+          requestHash,
+        },
+      });
+    }),
+    (error: unknown) =>
+      error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
   );
 });

@@ -23,10 +23,12 @@ import {
 import {
   addCartProduct,
   clearCart,
+  createCheckoutOrder,
   getCart,
   removeCartItem,
   setCartItemQuantity,
   type CartView,
+  type CheckoutOrderView,
 } from '@/lib/api/cart-client';
 
 type SessionState = 'loading' | 'authenticated' | 'unauthenticated';
@@ -55,6 +57,10 @@ interface CustomerContextValue {
   setCartQuantity(itemId: string, quantity: number): Promise<CartView>;
   removeFromCart(itemId: string): Promise<void>;
   emptyCart(): Promise<void>;
+  placeOrder(
+    items: Array<{ cartItemId: string; quantity: number }>,
+    idempotencyKey: string,
+  ): Promise<CheckoutOrderView>;
 }
 
 const CustomerContext = createContext<CustomerContextValue | null>(null);
@@ -180,6 +186,15 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     return cart;
   }, []);
 
+  const placeOrder = useCallback(
+    async (items: Array<{ cartItemId: string; quantity: number }>, idempotencyKey: string) => {
+      const order = await createCheckoutOrder(items, idempotencyKey);
+      setCartCount(0);
+      return order;
+    },
+    [],
+  );
+
   const setCartQuantity = useCallback(async (itemId: string, quantity: number) => {
     const cart = await setCartItemQuantity(itemId, quantity);
     setCartCount(cart.itemCount);
@@ -215,6 +230,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setCartQuantity,
       removeFromCart,
       emptyCart,
+      placeOrder,
     }),
     [
       user,
@@ -231,6 +247,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setCartQuantity,
       removeFromCart,
       emptyCart,
+      placeOrder,
     ],
   );
 

@@ -20,14 +20,20 @@
 - **Phase 5 — Customer accounts and persistent cart:** account registration,
   login/session restoration, profile and password management, customer-owned
   PostgreSQL carts, current-price validation, and storefront account/cart UI.
+- **Phase 6A — Cart quantity and catalogue filters:** participant quantities
+  for supported products, exact cart totals, and URL-synchronized product-type
+  filtering.
+- **Phase 6B — Transactional checkout:** customer-owned cart validation,
+  database-authoritative pricing, immutable order-item snapshots, persisted
+  idempotency, and order confirmation without payment or booking confirmation.
 
 ## Remaining phases
 
-- **Later — Commerce workflows:** checkout, orders, payment-provider
-  integration, booking fulfillment, and customer order history.
+- **Later — Commerce workflows:** payment-provider integration, booking
+  fulfillment, customer order history, and administrative order management.
 - **Later — Supplier operations:** supplier self-service portal and related
   onboarding/workflow controls.
 
 Phase ordering and scope require product-owner approval before implementation.
-Phase 5 does not include checkout, order placement, payments, bookings, or
-supplier integrations. Those remain later phases and require separate approval.
+Checkout creates unpaid pending orders only; payment, booking fulfillment, and
+supplier integrations remain outside the completed Phase 6A/6B scope.

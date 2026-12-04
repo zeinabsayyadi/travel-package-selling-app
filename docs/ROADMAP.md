@@ -35,8 +35,14 @@
 - **Phase 6E — Administrative order management:** permission-protected
   operational search and details, explicit order-status transitions, private
   staff notes and audit events, and reviewed customer cancellation requests.
+- **Phase 7A — Admin shell and overview:** responsive permission-aware
+  navigation and a database-backed dashboard with separate currency totals.
 
 ## Remaining phases
+
+- **Phase 7B–7G — Administration:** product/package, destination/supplier,
+  order/booking, settings/banner, user/role workflows, and integration
+  acceptance.
 
 - **Later — Commerce workflows:** payment-provider integration.
 - **Later — Supplier operations:** supplier self-service portal and related

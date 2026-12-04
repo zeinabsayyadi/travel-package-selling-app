@@ -85,8 +85,8 @@ test('registration, login, refresh rotation, logout, disabled accounts, and RBAC
   assert.equal(registrationBody.user.email, email);
   assert.equal(registrationBody.user.phone, '+989123456789');
   assert.deepEqual(registrationBody.user.roles, ['CUSTOMER']);
+  assert.deepEqual(registrationBody.user.permissions, ['products.read']);
   assert.equal('passwordHash' in registrationBody.user, false);
-  assert.equal('permissions' in registrationBody.user, false);
   assert.equal('refreshToken' in registrationBody, false);
 
   const registrationCookie = cookiePair(registration);

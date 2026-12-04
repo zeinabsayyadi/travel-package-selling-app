@@ -120,14 +120,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Get the authenticated user profile' })
   @ApiOkResponse({ description: 'Safe profile, current roles, and account creation time.' })
   @ApiUnauthorizedResponse({ description: 'A valid access token is required.' })
-  me(@CurrentUser() user: AuthenticatedPrincipal): Omit<AuthenticatedPrincipal, 'permissions'> {
-    return {
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      phone: user.phone,
-      roles: user.roles,
-    };
+  me(@CurrentUser() user: AuthenticatedPrincipal): AuthenticatedPrincipal {
+    return user;
   }
 
   @Patch('me')

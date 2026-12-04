@@ -12,6 +12,7 @@ const prisma = new PrismaClient({
 });
 
 const permissionDefinitions = [
+  ['dashboard.read', 'Read administrative dashboard overview'],
   ['users.read', 'Read user accounts'],
   ['users.manage', 'Manage user accounts'],
   ['roles.read', 'Read roles'],

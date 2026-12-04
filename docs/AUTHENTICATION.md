@@ -46,11 +46,14 @@ The seed creates `CUSTOMER` and `ADMIN` roles. Customers receive only
 `products.read`; administrators receive the initial permission catalogue.
 Administrative orders use separate `orders.read`,
 `orders.status.manage`, `orders.notes.manage`, `orders.cancellations.read`, and
-`orders.cancellations.decide` permissions. No administrator user or default
-password is seeded. Public registration has no input for role or permission
-assignment. Existing seeded environments must rerun the established
-authorization seed to provision new permission keys and grant them to the
-`ADMIN` role.
+`orders.cancellations.decide`, and `dashboard.read` permissions. An
+administrator's own effective permission keys are included in their safe
+profile so the client can hide unavailable navigation; this does not authorize
+requests, which remain protected by backend guards. No administrator user or
+default password is seeded. Public registration has no input for role or
+permission assignment. New permission keys are added by the authorization
+seed; additive permission migrations provision the same grants for existing
+deployments.
 
 ## Rate limits and browser settings
 
@@ -84,7 +87,7 @@ The API is prefixed `/api/v1`; OpenAPI documentation is available at
 | POST   | `/api/v1/auth/login`      | Public         | Generic credential errors; return access token and set refresh cookie.               |
 | POST   | `/api/v1/auth/refresh`    | Refresh cookie | Rotate session and return a new access token.                                        |
 | POST   | `/api/v1/auth/logout`     | Refresh cookie | Revoke refresh-token family and clear cookie.                                        |
-| GET    | `/api/v1/auth/me`         | Bearer token   | Return the safe current-user profile and roles.                                      |
+| GET    | `/api/v1/auth/me`         | Bearer token   | Return the safe current-user profile, roles, and effective permission keys.          |
 | PATCH  | `/api/v1/auth/me`         | Bearer token   | Update name, email, and/or phone; at least one contact remains required.             |
 | PATCH  | `/api/v1/auth/password`   | Bearer token   | Verify and replace password; revokes refresh sessions and clears the current cookie. |
 | POST   | `/api/v1/auth/logout-all` | Bearer token   | Revoke all refresh sessions and clear cookie.                                        |

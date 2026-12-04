@@ -4,8 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ProtectedPage } from '@/components/account/protected-page';
 import { useCustomer } from '@/components/auth/customer-provider';
-import { SiteFooter } from '@/components/layout/site-footer';
-import { SiteHeader } from '@/components/layout/site-header';
 import {
   getAdminOrders,
   type AdminOrderListView,
@@ -94,7 +92,6 @@ export default function AdminOrdersPage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="page-main container account-main">
         <ProtectedPage>
           {!isAdministrator ? (
@@ -114,12 +111,16 @@ export default function AdminOrdersPage() {
                   <p>وضعیت سفارش، پرداخت و تکمیل رزروها مستقل از یکدیگر نمایش داده می‌شوند.</p>
                 </div>
                 <nav aria-label="بخش‌های مدیریت">
-                  <Link className="button button-secondary" href="/admin/orders/cancellations">
-                    درخواست‌های لغو
-                  </Link>
-                  <Link className="button button-secondary" href="/admin/bookings">
-                    مدیریت رزروها
-                  </Link>
+                  {user?.permissions.includes('orders.cancellations.read') && (
+                    <Link className="button button-secondary" href="/admin/orders/cancellations">
+                      درخواست‌های لغو
+                    </Link>
+                  )}
+                  {user?.permissions.includes('bookings.read') && (
+                    <Link className="button button-secondary" href="/admin/bookings">
+                      مدیریت رزروها
+                    </Link>
+                  )}
                 </nav>
               </header>
 
@@ -326,7 +327,6 @@ export default function AdminOrdersPage() {
           )}
         </ProtectedPage>
       </main>
-      <SiteFooter />
     </>
   );
 }

@@ -4,8 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ProtectedPage } from '@/components/account/protected-page';
 import { useCustomer } from '@/components/auth/customer-provider';
-import { SiteFooter } from '@/components/layout/site-footer';
-import { SiteHeader } from '@/components/layout/site-header';
 import {
   addAdminBookingNote,
   adminBookingStatusLabel,
@@ -114,7 +112,6 @@ export default function AdminBookingsPage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="page-main container account-main">
         <ProtectedPage>
           {!isAdministrator ? (
@@ -398,7 +395,6 @@ export default function AdminBookingsPage() {
           )}
         </ProtectedPage>
       </main>
-      <SiteFooter />
     </>
   );
 }

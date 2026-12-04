@@ -42,26 +42,26 @@ profile. The refresh token is only an HttpOnly cookie. State-changing auth
 requests require an exact configured `Origin`; see
 [`AUTHENTICATION.md`](AUTHENTICATION.md).
 
-| Method | Path                                                     | Access                | Description                                                    |
-| ------ | -------------------------------------------------------- | --------------------- | -------------------------------------------------------------- |
-| POST   | `/auth/register`                                         | Public                | Register a customer, assign `CUSTOMER`, and open a session.    |
-| POST   | `/auth/login`                                            | Public                | Authenticate with email or phone and password.                 |
-| POST   | `/auth/refresh`                                          | Refresh cookie        | Rotate refresh session.                                        |
-| POST   | `/auth/logout`                                           | Refresh cookie        | Revoke current refresh-token family.                           |
-| GET    | `/auth/me`                                               | Bearer token          | Read safe customer profile.                                    |
-| PATCH  | `/auth/me`                                               | Bearer token          | Update name and contact details.                               |
-| PATCH  | `/auth/password`                                         | Bearer token          | Change password and revoke refresh sessions.                   |
-| POST   | `/auth/logout-all`                                       | Bearer token          | Revoke all refresh sessions.                                   |
-| GET    | `/cart`                                                  | Customer bearer token | Read the caller's persistent cart and current prices.          |
-| POST   | `/cart/items`                                            | Customer bearer token | Add a supported product; accepts product ID and quantity only. |
-| PATCH  | `/cart/items/:itemId`                                    | Customer bearer token | Set quantity from 1 to 99.                                     |
-| DELETE | `/cart/items/:itemId`                                    | Customer bearer token | Remove an owned cart item.                                     |
-| DELETE | `/cart/items`                                            | Customer bearer token | Clear the caller's cart.                                       |
-| POST   | `/checkout`                                              | Customer bearer token | Create one pending order from the caller's reviewed cart.      |
-| GET    | `/checkout/orders/me`                                    | Customer bearer token | List the caller's paginated order confirmations.               |
-| GET    | `/checkout/orders/:orderReference`                       | Customer bearer token | Read the caller's order details and fulfillment progress.      |
-| POST   | `/checkout/orders/:orderReference/cancellation-requests` | Customer bearer token | Request cancellation of an eligible owned order.               |
-| GET    | `/bookings/me`                                           | Customer bearer token | List safe booking progress for the caller's orders.            |
+| Method | Path                                                     | Access                | Description                                                       |
+| ------ | -------------------------------------------------------- | --------------------- | ----------------------------------------------------------------- |
+| POST   | `/auth/register`                                         | Public                | Register a customer, assign `CUSTOMER`, and open a session.       |
+| POST   | `/auth/login`                                            | Public                | Authenticate with email or phone and password.                    |
+| POST   | `/auth/refresh`                                          | Refresh cookie        | Rotate refresh session.                                           |
+| POST   | `/auth/logout`                                           | Refresh cookie        | Revoke current refresh-token family.                              |
+| GET    | `/auth/me`                                               | Bearer token          | Read safe profile, roles, and the caller's effective permissions. |
+| PATCH  | `/auth/me`                                               | Bearer token          | Update name and contact details.                                  |
+| PATCH  | `/auth/password`                                         | Bearer token          | Change password and revoke refresh sessions.                      |
+| POST   | `/auth/logout-all`                                       | Bearer token          | Revoke all refresh sessions.                                      |
+| GET    | `/cart`                                                  | Customer bearer token | Read the caller's persistent cart and current prices.             |
+| POST   | `/cart/items`                                            | Customer bearer token | Add a supported product; accepts product ID and quantity only.    |
+| PATCH  | `/cart/items/:itemId`                                    | Customer bearer token | Set quantity from 1 to 99.                                        |
+| DELETE | `/cart/items/:itemId`                                    | Customer bearer token | Remove an owned cart item.                                        |
+| DELETE | `/cart/items`                                            | Customer bearer token | Clear the caller's cart.                                          |
+| POST   | `/checkout`                                              | Customer bearer token | Create one pending order from the caller's reviewed cart.         |
+| GET    | `/checkout/orders/me`                                    | Customer bearer token | List the caller's paginated order confirmations.                  |
+| GET    | `/checkout/orders/:orderReference`                       | Customer bearer token | Read the caller's order details and fulfillment progress.         |
+| POST   | `/checkout/orders/:orderReference/cancellation-requests` | Customer bearer token | Request cancellation of an eligible owned order.                  |
+| GET    | `/bookings/me`                                           | Customer bearer token | List safe booking progress for the caller's orders.               |
 
 `POST /checkout` requires an `Idempotency-Key` header (8–128 visible ASCII
 characters) and a body shaped as
@@ -239,6 +239,19 @@ reason, administrator, and timestamp. Approval does not cancel supplier
 reservations, change order/payment state, or issue refunds. Payment status can
 only change through verified payment records; payment-provider integration and
 refund processing are not implemented.
+
+## Admin dashboard
+
+`dashboard.read` is required in addition to the `ADMIN` role. The overview
+uses bounded recent-record queries and aggregate database counts. Latest
+payment attempts determine pending/paid order counts; successful order totals
+are grouped by currency and returned as exact decimal strings. The
+dashboard does not combine currency totals or expose supplier costs, payment
+provider references, or customer contact details.
+
+| Method | Path                        | Access           | Description                                                       |
+| ------ | --------------------------- | ---------------- | ----------------------------------------------------------------- |
+| GET    | `/admin/dashboard/overview` | `dashboard.read` | Counts, per-currency successful order totals, and recent records. |
 
 The cart currently accepts published trip packages with a valid duration and
 flights with a future departure and later arrival. Accommodation and activity

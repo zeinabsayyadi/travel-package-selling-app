@@ -101,6 +101,55 @@ test('destination, supplier, product and trip-package APIs preserve RBAC and pri
   assert.equal((await request('GET', '/api/v1/admin/products')).status, 401);
   assert.equal((await request('POST', '/api/v1/admin/suppliers', {}, customerToken)).status, 403);
 
+  const unauthenticatedDashboard = await request('GET', '/api/v1/admin/dashboard/overview');
+  assert.equal(unauthenticatedDashboard.status, 401);
+  const customerDashboard = await request(
+    'GET',
+    '/api/v1/admin/dashboard/overview',
+    undefined,
+    customerToken,
+  );
+  assert.equal(customerDashboard.status, 403);
+  const dashboardResponse = await request(
+    'GET',
+    '/api/v1/admin/dashboard/overview',
+    undefined,
+    adminToken,
+  );
+  assert.equal(dashboardResponse.status, 200);
+  const dashboard = await json<{
+    stats: {
+      customerCount: number;
+      totalProducts: number;
+      totalOrders: number;
+      pendingPaymentOrders: number;
+      paidOrders: number;
+      pendingBookingConfirmations: number;
+    };
+    revenueByCurrency: Array<{ currencyCode: string; amount: string }>;
+    recentOrders: Array<Record<string, unknown>>;
+    recentCustomers: Array<Record<string, unknown>>;
+  }>(dashboardResponse);
+  assert.equal(typeof dashboard.stats.customerCount, 'number');
+  assert.equal(typeof dashboard.stats.totalProducts, 'number');
+  assert.equal(typeof dashboard.stats.totalOrders, 'number');
+  assert.ok(
+    dashboard.revenueByCurrency.every(
+      ({ currencyCode, amount }) => /^[A-Z]{3}$/.test(currencyCode) && /^\d+$/.test(amount),
+    ),
+  );
+  assert.ok(
+    dashboard.recentOrders.every(
+      (order) =>
+        !('supplierCostAmount' in order) &&
+        !('supplierReference' in order) &&
+        !('providerRef' in order),
+    ),
+  );
+  assert.ok(
+    dashboard.recentCustomers.every((customer) => !('email' in customer) && !('phone' in customer)),
+  );
+
   const countryResponse = await request(
     'POST',
     '/api/v1/admin/destinations',

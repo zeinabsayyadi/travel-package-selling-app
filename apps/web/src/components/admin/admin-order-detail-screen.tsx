@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCustomer } from '@/components/auth/customer-provider';
 import { adminBookingStatusLabel } from '@/lib/api/booking-client';
 import {
   addAdminOrderNote,
@@ -41,6 +42,7 @@ function eventLabel(type: AdminOrderView['events'][number]['type']): string {
 }
 
 export function AdminOrderDetailScreen({ orderId }: { orderId: string }) {
+  const { user } = useCustomer();
   const [order, setOrder] = useState<AdminOrderView | null>(null);
   const [notes, setNotes] = useState<AdminOrderNoteView[]>([]);
   const [note, setNote] = useState('');
@@ -129,8 +131,12 @@ export function AdminOrderDetailScreen({ orderId }: { orderId: string }) {
     <section className="account-panel admin-order-detail" aria-labelledby="admin-order-title">
       <nav className="admin-order-breadcrumbs" aria-label="مسیر مدیریت سفارش">
         <Link href="/admin/orders">فهرست سفارش‌ها</Link>
-        <Link href="/admin/orders/cancellations">درخواست‌های لغو</Link>
-        <Link href="/admin/bookings">مدیریت رزروها</Link>
+        {user?.permissions.includes('orders.cancellations.read') && (
+          <Link href="/admin/orders/cancellations">درخواست‌های لغو</Link>
+        )}
+        {user?.permissions.includes('bookings.read') && (
+          <Link href="/admin/bookings">مدیریت رزروها</Link>
+        )}
       </nav>
       {error && (
         <div className="booking-load-error">
@@ -295,9 +301,11 @@ export function AdminOrderDetailScreen({ orderId }: { orderId: string }) {
           <section className="admin-order-bookings">
             <header>
               <h2>رزروها و هماهنگی تأمین‌کننده</h2>
-              <Link className="text-link" href="/admin/bookings">
-                رفتن به مدیریت رزروها
-              </Link>
+              {user?.permissions.includes('bookings.read') && (
+                <Link className="text-link" href="/admin/bookings">
+                  رفتن به مدیریت رزروها
+                </Link>
+              )}
             </header>
             {order.bookings.length ? (
               order.bookings.map((booking) => (
@@ -342,9 +350,11 @@ export function AdminOrderDetailScreen({ orderId }: { orderId: string }) {
           <section className="admin-order-cancellations">
             <header>
               <h2>درخواست‌های لغو</h2>
-              <Link className="text-link" href="/admin/orders/cancellations">
-                بررسی درخواست‌ها
-              </Link>
+              {user?.permissions.includes('orders.cancellations.read') && (
+                <Link className="text-link" href="/admin/orders/cancellations">
+                  بررسی درخواست‌ها
+                </Link>
+              )}
             </header>
             {order.cancellationRequests.length ? (
               order.cancellationRequests.map((request) => (

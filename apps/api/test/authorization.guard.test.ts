@@ -10,6 +10,7 @@ import {
 import { AdminBookingsController } from '../src/bookings/admin-bookings.controller.js';
 import { CheckoutController } from '../src/checkout/checkout.controller.js';
 import { AdminOrdersController } from '../src/orders/admin-orders.controller.js';
+import { AdminDashboardController } from '../src/admin-dashboard/admin-dashboard.controller.js';
 import type { AuthenticatedPrincipal } from '../src/users/users.service.js';
 
 const guard = new AccessControlGuard(new Reflector());
@@ -115,6 +116,34 @@ test('order administration endpoints enforce distinct permissions', () => {
         ),
       ),
     ForbiddenException,
+  );
+});
+
+test('dashboard overview requires the admin role and dashboard permission', () => {
+  const overview = AdminDashboardController.prototype.overview;
+  assert.equal(
+    guard.canActivate(
+      contextFor(overview, principal(['ADMIN'], ['dashboard.read']), AdminDashboardController),
+    ),
+    true,
+  );
+  assert.throws(
+    () =>
+      guard.canActivate(
+        contextFor(overview, principal(['ADMIN'], ['orders.read']), AdminDashboardController),
+      ),
+    ForbiddenException,
+  );
+  assert.throws(
+    () =>
+      guard.canActivate(
+        contextFor(overview, principal(['CUSTOMER'], ['dashboard.read']), AdminDashboardController),
+      ),
+    ForbiddenException,
+  );
+  assert.throws(
+    () => guard.canActivate(contextFor(overview, undefined, AdminDashboardController)),
+    UnauthorizedException,
   );
 });
 

@@ -26,6 +26,7 @@ test('session restore coalesces concurrent refreshes and uses the HttpOnly cooki
           email: null,
           phone: null,
           roles: ['CUSTOMER'],
+          permissions: ['products.read'],
         },
       }),
       { status: 200, headers: { 'content-type': 'application/json' } },

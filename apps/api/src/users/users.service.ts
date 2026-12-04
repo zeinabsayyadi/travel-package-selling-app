@@ -24,6 +24,7 @@ export interface PublicUser {
   email: string | null;
   phone: string | null;
   roles: string[];
+  permissions: string[];
   createdAt: Date;
 }
 
@@ -82,7 +83,16 @@ export class UsersService {
         phone: true,
         status: true,
         createdAt: true,
-        roles: { select: { role: { select: { name: true } } } },
+        roles: {
+          select: {
+            role: {
+              select: {
+                name: true,
+                permissions: { select: { permission: { select: { key: true } } } },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -94,6 +104,13 @@ export class UsersService {
       email: user.email,
       phone: user.phone,
       roles: user.roles.map(({ role }) => role.name),
+      permissions: [
+        ...new Set(
+          user.roles.flatMap(({ role }) =>
+            role.permissions.map(({ permission }) => permission.key),
+          ),
+        ),
+      ],
       createdAt: user.createdAt,
     };
   }

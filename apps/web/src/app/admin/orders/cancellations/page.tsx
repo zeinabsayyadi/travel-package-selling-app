@@ -4,8 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ProtectedPage } from '@/components/account/protected-page';
 import { useCustomer } from '@/components/auth/customer-provider';
-import { SiteFooter } from '@/components/layout/site-footer';
-import { SiteHeader } from '@/components/layout/site-header';
 import {
   decideAdminCancellationRequest,
   getAdminCancellationRequests,
@@ -72,7 +70,6 @@ export default function AdminCancellationRequestsPage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="page-main container account-main">
         <ProtectedPage>
           {!isAdministrator ? (
@@ -86,8 +83,12 @@ export default function AdminCancellationRequestsPage() {
           ) : (
             <section className="account-panel admin-cancellations">
               <nav className="admin-order-breadcrumbs" aria-label="مسیر مدیریت سفارش">
-                <Link href="/admin/orders">فهرست سفارش‌ها</Link>
-                <Link href="/admin/bookings">مدیریت رزروها</Link>
+                {user?.permissions.includes('orders.read') && (
+                  <Link href="/admin/orders">فهرست سفارش‌ها</Link>
+                )}
+                {user?.permissions.includes('bookings.read') && (
+                  <Link href="/admin/bookings">مدیریت رزروها</Link>
+                )}
               </nav>
               <p className="eyebrow">درخواست‌های مشتریان</p>
               <h1>بررسی درخواست‌های لغو</h1>
@@ -298,7 +299,6 @@ export default function AdminCancellationRequestsPage() {
           )}
         </ProtectedPage>
       </main>
-      <SiteFooter />
     </>
   );
 }

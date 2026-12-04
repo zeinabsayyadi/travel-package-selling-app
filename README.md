@@ -8,6 +8,7 @@ provides a Persian RTL storefront for browsing destinations and published
 products. Phase 5 adds customer accounts and a PostgreSQL-backed persistent
 cart. Phase 6 adds transactional checkout, manually coordinated supplier
 bookings, customer order history/details, and administrative order management.
+Phase 7A adds a permission-aware admin shell and database-backed overview.
 Payment processing and supplier self-service remain future work.
 
 ## Requirements

@@ -42,31 +42,32 @@ profile. The refresh token is only an HttpOnly cookie. State-changing auth
 requests require an exact configured `Origin`; see
 [`AUTHENTICATION.md`](AUTHENTICATION.md).
 
-| Method | Path                                                     | Access                | Description                                                       |
-| ------ | -------------------------------------------------------- | --------------------- | ----------------------------------------------------------------- |
-| POST   | `/auth/register`                                         | Public                | Register a customer, assign `CUSTOMER`, and open a session.       |
-| POST   | `/auth/login`                                            | Public                | Authenticate with email or phone and password.                    |
-| POST   | `/auth/refresh`                                          | Refresh cookie        | Rotate refresh session.                                           |
-| POST   | `/auth/logout`                                           | Refresh cookie        | Revoke current refresh-token family.                              |
-| GET    | `/auth/me`                                               | Bearer token          | Read safe profile, roles, and the caller's effective permissions. |
-| PATCH  | `/auth/me`                                               | Bearer token          | Update name and contact details.                                  |
-| PATCH  | `/auth/password`                                         | Bearer token          | Change password and revoke refresh sessions.                      |
-| POST   | `/auth/logout-all`                                       | Bearer token          | Revoke all refresh sessions.                                      |
-| GET    | `/cart`                                                  | Customer bearer token | Read the caller's persistent cart and current prices.             |
-| POST   | `/cart/items`                                            | Customer bearer token | Add a supported product; accepts product ID and quantity only.    |
-| PATCH  | `/cart/items/:itemId`                                    | Customer bearer token | Set quantity from 1 to 99.                                        |
-| DELETE | `/cart/items/:itemId`                                    | Customer bearer token | Remove an owned cart item.                                        |
-| DELETE | `/cart/items`                                            | Customer bearer token | Clear the caller's cart.                                          |
-| POST   | `/checkout`                                              | Customer bearer token | Create one pending order from the caller's reviewed cart.         |
-| GET    | `/checkout/orders/me`                                    | Customer bearer token | List the caller's paginated order confirmations.                  |
-| GET    | `/checkout/orders/:orderReference`                       | Customer bearer token | Read the caller's order details and fulfillment progress.         |
-| POST   | `/checkout/orders/:orderReference/cancellation-requests` | Customer bearer token | Request cancellation of an eligible owned order.                  |
-| GET    | `/bookings/me`                                           | Customer bearer token | List safe booking progress for the caller's orders.               |
-| POST   | `/payments/orders/:orderId/zarinpal`                     | Customer bearer token | Create or resume a ZarinPal payment for an owned pending order.   |
-| GET    | `/payments/zarinpal/callback`                            | Public callback       | Match the authority and verify payment server-side.               |
-| POST   | `/payments/:paymentId/verify`                            | Customer bearer token | Retry verification for an owned pending payment.                  |
-| GET    | `/payments/me`                                           | Customer bearer token | List customer-safe payment history.                               |
-| GET    | `/payments/:paymentId`                                   | Customer bearer token | Read customer-safe status without authority or merchant data.     |
+| Method | Path                                                     | Access                | Description                                                        |
+| ------ | -------------------------------------------------------- | --------------------- | ------------------------------------------------------------------ |
+| POST   | `/auth/register`                                         | Public                | Register a customer, assign `CUSTOMER`, and open a session.        |
+| POST   | `/auth/login`                                            | Public                | Authenticate with email or phone and password.                     |
+| POST   | `/auth/refresh`                                          | Refresh cookie        | Rotate refresh session.                                            |
+| POST   | `/auth/logout`                                           | Refresh cookie        | Revoke current refresh-token family.                               |
+| GET    | `/auth/me`                                               | Bearer token          | Read safe profile, roles, and the caller's effective permissions.  |
+| PATCH  | `/auth/me`                                               | Bearer token          | Update name and contact details.                                   |
+| PATCH  | `/auth/password`                                         | Bearer token          | Change password and revoke refresh sessions.                       |
+| POST   | `/auth/logout-all`                                       | Bearer token          | Revoke all refresh sessions.                                       |
+| GET    | `/cart`                                                  | Customer bearer token | Read the caller's persistent cart and current prices.              |
+| POST   | `/cart/items`                                            | Customer bearer token | Add a supported product; accepts product ID and quantity only.     |
+| PATCH  | `/cart/items/:itemId`                                    | Customer bearer token | Set quantity from 1 to 99.                                         |
+| DELETE | `/cart/items/:itemId`                                    | Customer bearer token | Remove an owned cart item.                                         |
+| DELETE | `/cart/items`                                            | Customer bearer token | Clear the caller's cart.                                           |
+| POST   | `/checkout`                                              | Customer bearer token | Create one pending order from the caller's reviewed cart.          |
+| GET    | `/checkout/orders/me`                                    | Customer bearer token | List the caller's paginated order confirmations.                   |
+| GET    | `/checkout/orders/:orderReference`                       | Customer bearer token | Read the caller's order details and fulfillment progress.          |
+| POST   | `/checkout/orders/:orderReference/cancellation-requests` | Customer bearer token | Request cancellation of an eligible owned order.                   |
+| GET    | `/bookings/me`                                           | Customer bearer token | List safe booking progress for the caller's orders.                |
+| POST   | `/payments/orders/:orderId/zarinpal`                     | Customer bearer token | Create or resume a ZarinPal payment for an owned pending order.    |
+| GET    | `/payments/zarinpal/callback`                            | Public callback       | Match the authority and verify payment server-side.                |
+| POST   | `/payments/:paymentId/verify`                            | Customer bearer token | Retry verification for an owned pending payment.                   |
+| GET    | `/payments/me`                                           | Customer bearer token | List customer-safe payment history.                                |
+| GET    | `/payments/:paymentId`                                   | Customer bearer token | Read customer-safe status without authority or merchant data.      |
+| GET    | `/payments/zarinpal/readiness`                           | Customer bearer token | Read readiness and missing setting names, never credential values. |
 
 `POST /checkout` requires an `Idempotency-Key` header (8–128 visible ASCII
 characters) and a body shaped as

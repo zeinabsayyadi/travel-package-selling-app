@@ -22,6 +22,15 @@ import { PaymentService } from './payment.service.js';
 export class PaymentController {
   constructor(private readonly payments: PaymentService) {}
 
+  @Get('zarinpal/readiness')
+  @ApiOperation({ summary: 'Read safe ZarinPal configuration readiness details' })
+  @ApiOkResponse({
+    description: 'Readiness, sandbox mode, and missing setting names without credential values.',
+  })
+  getZarinPalReadiness() {
+    return this.payments.getZarinPalReadiness();
+  }
+
   @Get('me')
   @ApiOperation({ summary: 'List payments belonging to the authenticated account' })
   @ApiOkResponse({ description: 'Paginated customer-safe payment history.' })

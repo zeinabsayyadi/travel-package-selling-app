@@ -32,6 +32,32 @@ the application and the provider account. Do not put the merchant ID in a
 error while `ZARINPAL_ENABLED=false`; the application does not simulate a
 successful gateway response.
 
+The API loads `apps/api/.env` explicitly in both the development entry point
+and compiled application. Shell-provided environment variables take precedence
+over values loaded from that file, so check the environment of the process that
+starts the API if the readiness response differs from the file.
+
+The authenticated diagnostic `GET /api/v1/payments/zarinpal/readiness` returns
+`ready`, `enabled`, `sandbox`, missing setting names, and
+`callbackReachability: "not_checked"`. It never returns the merchant ID or the
+callback URL. `ready` confirms required values are present; it does not prove
+ZarinPal can reach the callback.
+
+For a temporary Cloudflare Quick Tunnel, start the API and then run:
+
+```sh
+cloudflared tunnel --url http://localhost:3001
+```
+
+Copy the HTTPS `trycloudflare.com` hostname printed by the command and set
+`ZARINPAL_CALLBACK_URL` to
+`https://<tunnel-host>/api/v1/payments/zarinpal/callback` in
+`apps/api/.env`. Configure that same callback URL in the ZarinPal sandbox
+account, then restart the API. Keep the tunnel running for the whole payment
+flow; a newly generated hostname requires updating both configurations.
+Alternatively, run `ngrok http 3001` and use its HTTPS forwarding URL in the
+same way.
+
 ## Amount and state rules
 
 The platform stores customer-facing prices and payment amounts as integer
@@ -80,6 +106,8 @@ the API. Supplier coordination remains pending even after payment is verified.
   for an owned pending payment.
 - `GET /api/v1/payments/me` and `GET /api/v1/payments/:paymentId` expose
   customer-safe payment history/status without authority or merchant data.
+- `GET /api/v1/payments/zarinpal/readiness` reports safe backend configuration
+  status to authenticated customers and staff.
 - Customer pages are `/account/payments` and `/account/payments/result`.
 
 ## Tests

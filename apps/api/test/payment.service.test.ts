@@ -203,6 +203,12 @@ function harness(
     requestFails?: boolean;
     verification?: { code: number; referenceId: string | null; amount: string | null };
     verificationFails?: boolean;
+    readiness?: {
+      ZARINPAL_ENABLED?: boolean;
+      ZARINPAL_SANDBOX?: boolean;
+      ZARINPAL_MERCHANT_ID?: string | null;
+      ZARINPAL_CALLBACK_URL?: string | null;
+    };
   } = {},
 ) {
   const database = new FakePrisma(options.order);
@@ -246,8 +252,11 @@ function harness(
   } as unknown as BookingService;
   const values = {
     ZARINPAL_ENABLED: true,
+    ZARINPAL_SANDBOX: true,
+    ZARINPAL_MERCHANT_ID: 'merchant-secret-for-tests',
     ZARINPAL_CALLBACK_URL: 'https://api.example.test/api/v1/payments/zarinpal/callback',
     CORS_ORIGINS: ['https://market.example.test'],
+    ...options.readiness,
   };
   const config = {
     get(key: keyof typeof values) {
@@ -270,6 +279,39 @@ function harness(
     },
   };
 }
+
+test('ZarinPal readiness reports missing setting names without exposing credentials', () => {
+  const app = harness({
+    readiness: {
+      ZARINPAL_ENABLED: false,
+      ZARINPAL_MERCHANT_ID: null,
+      ZARINPAL_CALLBACK_URL: null,
+    },
+  });
+  const readiness = app.service.getZarinPalReadiness();
+
+  assert.deepEqual(readiness, {
+    ready: false,
+    enabled: false,
+    sandbox: true,
+    missingSettings: ['ZARINPAL_MERCHANT_ID', 'ZARINPAL_CALLBACK_URL'],
+    callbackReachability: 'not_checked',
+  });
+  assert.doesNotMatch(JSON.stringify(readiness), /merchant-secret-for-tests/);
+});
+
+test('ZarinPal readiness reports configured sandbox mode without credential values', () => {
+  const readiness = harness().service.getZarinPalReadiness();
+
+  assert.deepEqual(readiness, {
+    ready: true,
+    enabled: true,
+    sandbox: true,
+    missingSettings: [],
+    callbackReachability: 'not_checked',
+  });
+  assert.doesNotMatch(JSON.stringify(readiness), /merchant-secret-for-tests/);
+});
 
 test('payment initiation stores exact Toman and Rial amounts and reuses a pending gateway request', async () => {
   const app = harness({ order: { totalAmount: 15_000n } });

@@ -46,6 +46,8 @@ type CallbackResult = 'success' | 'failed' | 'cancelled' | 'verification_pending
 @Injectable()
 export class PaymentService {
   private readonly enabled: boolean;
+  private readonly sandbox: boolean;
+  private readonly merchantConfigured: boolean;
   private readonly callbackUrl: string;
   private readonly customerOrigin: string;
 
@@ -56,8 +58,24 @@ export class PaymentService {
     config: ConfigService<RuntimeEnvironment, true>,
   ) {
     this.enabled = config.get('ZARINPAL_ENABLED', { infer: true });
+    this.sandbox = config.get('ZARINPAL_SANDBOX', { infer: true });
+    this.merchantConfigured = Boolean(config.get('ZARINPAL_MERCHANT_ID', { infer: true })?.trim());
     this.callbackUrl = config.get('ZARINPAL_CALLBACK_URL', { infer: true }) ?? '';
     this.customerOrigin = config.get('CORS_ORIGINS', { infer: true })[0]!;
+  }
+
+  getZarinPalReadiness() {
+    const missingSettings = [
+      ...(!this.merchantConfigured ? ['ZARINPAL_MERCHANT_ID'] : []),
+      ...(!this.callbackUrl ? ['ZARINPAL_CALLBACK_URL'] : []),
+    ];
+    return {
+      ready: this.enabled && missingSettings.length === 0,
+      enabled: this.enabled,
+      sandbox: this.sandbox,
+      missingSettings,
+      callbackReachability: 'not_checked' as const,
+    };
   }
 
   async initiateOrderPayment(userId: string, orderId: string) {

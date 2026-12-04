@@ -37,6 +37,14 @@ export interface PaymentInitiationView {
   redirectUrl: string;
 }
 
+export interface ZarinPalReadinessView {
+  ready: boolean;
+  enabled: boolean;
+  sandbox: boolean;
+  missingSettings: string[];
+  callbackReachability: 'not_checked';
+}
+
 export type PaymentVerificationResult = {
   status: 'success' | 'failed' | 'cancelled' | 'verification_pending' | 'invalid';
   paymentId: string | null;
@@ -70,6 +78,13 @@ export async function initiateOrderPayment(orderId: string): Promise<PaymentInit
       method: 'POST',
     }),
     'درخواست پرداخت آغاز نشد. دوباره تلاش کنید.',
+  );
+}
+
+export async function getZarinPalReadiness(): Promise<ZarinPalReadinessView> {
+  return readJson(
+    await authenticatedFetch('/payments/zarinpal/readiness'),
+    'وضعیت آمادگی درگاه دریافت نشد.',
   );
 }
 

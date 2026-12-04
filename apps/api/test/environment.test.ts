@@ -16,6 +16,24 @@ test('payment integration defaults to disabled sandbox configuration without cre
   assert.equal(environment.ZARINPAL_MERCHANT_ID, null);
 });
 
+test('payment integration loads explicit enablement, mode, merchant and callback settings', () => {
+  const environment = validateEnvironment({
+    ...baseEnvironment,
+    ZARINPAL_ENABLED: 'true',
+    ZARINPAL_SANDBOX: 'false',
+    ZARINPAL_MERCHANT_ID: ' test-merchant-id ',
+    ZARINPAL_CALLBACK_URL: 'https://api.example.test/api/v1/payments/zarinpal/callback',
+  });
+
+  assert.equal(environment.ZARINPAL_ENABLED, true);
+  assert.equal(environment.ZARINPAL_SANDBOX, false);
+  assert.equal(environment.ZARINPAL_MERCHANT_ID, 'test-merchant-id');
+  assert.equal(
+    environment.ZARINPAL_CALLBACK_URL,
+    'https://api.example.test/api/v1/payments/zarinpal/callback',
+  );
+});
+
 test('enabled ZarinPal requires a merchant and an absolute callback URL', () => {
   assert.throws(
     () => validateEnvironment({ ...baseEnvironment, ZARINPAL_ENABLED: 'true' }),

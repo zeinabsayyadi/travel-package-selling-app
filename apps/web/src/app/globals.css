@@ -2836,6 +2836,59 @@ select:focus-visible {
   color: var(--forest-deep);
   font-size: 12px;
 }
+.payment-action {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block: 14px;
+}
+.payment-action .form-error {
+  margin: 0;
+}
+.payment-history-list {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 20px;
+}
+.payment-history-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 22px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.payment-history-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.payment-history-card h2,
+.payment-history-card p {
+  margin: 0;
+}
+.payment-history-card h2 {
+  font-size: 14px;
+}
+.payment-history-card time,
+.payment-history-card p {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.payment-result-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 20px;
+}
+.payment-result-links a {
+  min-height: 40px;
+}
+.payment-result > p {
+  line-height: 1.8;
+}
 .order-detail-items,
 .order-payment-history {
   display: grid;
@@ -3770,7 +3823,8 @@ select:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
   .booking-customer-card,
-  .booking-admin-card > header {
+  .booking-admin-card > header,
+  .payment-history-card header {
     flex-direction: column;
   }
   .booking-admin-facts,
@@ -3971,6 +4025,31 @@ select:focus-visible {
   padding-inline: clamp(18px, 3vw, 42px);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+
+.admin-return-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.admin-return-links a {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--forest-deep);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-return-links a:hover {
+  background: var(--forest-soft);
 }
 
 .admin-breadcrumbs {
@@ -4270,6 +4349,19 @@ select:focus-visible {
   .admin-topbar {
     min-height: 66px;
     justify-content: flex-start;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .admin-return-links {
+    gap: 5px;
+    margin-inline-start: 0;
+  }
+
+  .admin-return-links a {
+    min-width: 38px;
+    justify-content: center;
+    padding-inline: 8px;
   }
 
   .admin-mobile-menu {
@@ -4287,6 +4379,15 @@ select:focus-visible {
 }
 
 @media (max-width: 520px) {
+  .admin-return-links a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .admin-dashboard {
     width: min(100% - 28px, 1320px);
     gap: 15px;

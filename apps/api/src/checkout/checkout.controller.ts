@@ -31,7 +31,7 @@ import { OrdersService } from '../orders/orders.service.js';
 @ApiTags('Customer checkout')
 @ApiBearerAuth()
 @UseGuards(AccessTokenGuard, AccessControlGuard)
-@RequireRoles('CUSTOMER')
+@RequireRoles('CUSTOMER', 'ADMIN', 'SUPER_ADMIN')
 @Controller('checkout')
 export class CheckoutController {
   constructor(

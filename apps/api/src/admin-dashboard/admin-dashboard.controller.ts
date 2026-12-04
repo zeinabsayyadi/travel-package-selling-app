@@ -21,7 +21,7 @@ import { AdminDashboardService } from './admin-dashboard.service.js';
 @ApiUnauthorizedResponse({ description: 'A valid access token is required.' })
 @ApiForbiddenResponse({ description: 'The current user lacks the required permission.' })
 @UseGuards(AccessTokenGuard, AccessControlGuard)
-@RequireRoles('ADMIN')
+@RequireRoles('ADMIN', 'SUPER_ADMIN')
 @Controller('admin/dashboard')
 export class AdminDashboardController {
   constructor(private readonly dashboard: AdminDashboardService) {}

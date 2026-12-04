@@ -13,6 +13,7 @@
     "db:migrate": "corepack pnpm@12.23.0 --filter @travel-platform/api db:migrate",
     "db:deploy": "corepack pnpm@12.23.0 --filter @travel-platform/api db:deploy",
     "db:seed": "corepack pnpm@12.23.0 --filter @travel-platform/api db:seed",
+    "db:reset:dev": "corepack pnpm@12.23.0 --filter @travel-platform/api run db:reset:dev --",
     "db:status": "corepack pnpm@12.23.0 --filter @travel-platform/api db:status",
     "test:db": "corepack pnpm@12.23.0 --filter @travel-platform/api test:db",
     "db:studio": "corepack pnpm@12.23.0 --filter @travel-platform/api db:studio",

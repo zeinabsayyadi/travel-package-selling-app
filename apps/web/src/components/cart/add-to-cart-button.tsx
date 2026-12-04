@@ -48,11 +48,18 @@ export function AddToCartButton({
     }
   };
 
+  const participantLabel =
+    product.type === 'ACCOMMODATION'
+      ? 'تعداد مهمان'
+      : product.type === 'ACTIVITY'
+        ? 'تعداد شرکت‌کنندگان'
+        : 'تعداد مسافران';
+
   return (
     <div className={`add-to-cart${compact ? ' is-compact' : ''}`}>
       <div className="add-to-cart-controls">
-        <span>{product.type === 'FLIGHT' ? 'تعداد مسافر' : 'تعداد مسافر'}</span>
-        <div className="quantity-control" aria-label="تعداد مسافران">
+        <span>{participantLabel}</span>
+        <div className="quantity-control" aria-label={participantLabel}>
           <button
             type="button"
             aria-label="افزایش تعداد"

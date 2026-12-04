@@ -37,6 +37,10 @@
   staff notes and audit events, and reviewed customer cancellation requests.
 - **Phase 7A — Admin shell and overview:** responsive permission-aware
   navigation and a database-backed dashboard with separate currency totals.
+- **Phase 6G — Customer journey and payment completion:** role-neutral account
+  access with permission-aware admin navigation, product-specific purchase
+  eligibility, grouped customer bookings with complete package itineraries,
+  and server-verified ZarinPal v4 payments with exact Toman-to-Rial conversion.
 
 ## Remaining phases
 
@@ -44,13 +48,14 @@
   order/booking, settings/banner, user/role workflows, and integration
   acceptance.
 
-- **Later — Commerce workflows:** payment-provider integration.
 - **Later — Supplier operations:** supplier self-service portal and related
   onboarding/workflow controls.
 
 Phase ordering and scope require product-owner approval before implementation.
-Checkout creates unpaid pending orders and pending bookings only. Cancellation
-requests require an explicit staff decision; approval does not cancel supplier
-bookings, change payment/order status, or issue refunds. Payment processing,
-refunds, and external supplier integrations remain outside the completed
+Checkout creates unpaid pending orders. Supplier bookings are materialized only
+after server-side payment verification; each customer-facing order item appears
+as one booking group even when internal supplier fulfilment rows are separate.
+Cancellation requests require an explicit staff decision; approval does not
+cancel supplier bookings, change payment/order status, or issue refunds.
+Refunds and external supplier integrations remain outside the completed
 Phase 6 scope.

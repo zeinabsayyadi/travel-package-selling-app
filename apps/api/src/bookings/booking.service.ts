@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { paginated, type PaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+import { toPublicOrderProductSnapshot } from '../orders/product-snapshot.js';
 import {
   type AddBookingNoteDto,
   type AssignBookingSupplierDto,
@@ -13,6 +14,8 @@ import {
 const orderForBookingSelect = {
   id: true,
   userId: true,
+  status: true,
+  payments: { select: { status: true } },
   checkoutRequest: { select: { id: true } },
   items: {
     select: {
@@ -26,20 +29,24 @@ const orderForBookingSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
-const customerBookingSelect = {
+const customerBookingGroupSelect = {
   id: true,
-  status: true,
-  guestCount: true,
-  serviceSnapshot: true,
+  productType: true,
+  productTitleSnapshot: true,
+  productSnapshot: true,
+  quantity: true,
   createdAt: true,
-  updatedAt: true,
-  orderItem: {
+  order: { select: { id: true, createdAt: true } },
+  bookings: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
-      productTitleSnapshot: true,
-      order: { select: { id: true, createdAt: true } },
+      status: true,
+      serviceSnapshot: true,
+      createdAt: true,
+      updatedAt: true,
     },
   },
-} satisfies Prisma.BookingSelect;
+} satisfies Prisma.OrderItemSelect;
 
 const adminBookingSelect = {
   id: true,
@@ -100,6 +107,11 @@ const transitions: Record<BookingStatusValue, readonly BookingStatusValue[]> = {
 
 type OrderForBooking = Prisma.OrderGetPayload<{ select: typeof orderForBookingSelect }>;
 type OrderItemForBooking = OrderForBooking['items'][number];
+type CustomerBookingGroup = Prisma.OrderItemGetPayload<{
+  select: typeof customerBookingGroupSelect;
+}>;
+type CustomerFacingBookingStatus =
+  'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED' | 'MIXED';
 
 interface SupplierSnapshot {
   id: string;
@@ -128,11 +140,17 @@ export class BookingService {
     if (!order || !order.checkoutRequest) {
       throw new NotFoundException('Checkout order not found.');
     }
+    const itemsToMaterialize = order.items.filter(
+      (item) => !item.bookings.some(({ supplierKey }) => supplierKey === 'LEGACY'),
+    );
+    if (
+      itemsToMaterialize.length > 0 &&
+      (order.status !== 'CONFIRMED' || !order.payments.some(({ status }) => status === 'SUCCEEDED'))
+    ) {
+      throw new ConflictException('رزروها فقط پس از تأیید پرداخت قابل ایجاد هستند.');
+    }
 
-    for (const item of order.items) {
-      if (item.productType !== 'TRIP_PACKAGE' && item.productType !== 'FLIGHT') continue;
-      if (item.bookings.some(({ supplierKey }) => supplierKey === 'LEGACY')) continue;
-
+    for (const item of itemsToMaterialize) {
       const targets = this.getSupplierTargets(item);
       if (targets.length === 0) {
         targets.push({
@@ -167,37 +185,68 @@ export class BookingService {
   }
 
   async getCustomerBookings(userId: string, query: PaginationQueryDto) {
-    const where: Prisma.BookingWhereInput = {
-      userId,
-      orderItemId: { not: null },
+    const where: Prisma.OrderItemWhereInput = {
       order: { is: { userId } },
+      bookings: { some: { userId } },
     };
-    const [bookings, total] = await this.prisma.$transaction([
-      this.prisma.booking.findMany({
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.orderItem.findMany({
         where,
-        select: customerBookingSelect,
+        select: customerBookingGroupSelect,
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
-      this.prisma.booking.count({ where }),
+      this.prisma.orderItem.count({ where }),
     ]);
 
     return paginated(
-      bookings.map((booking) => ({
-        id: booking.id,
-        status: this.toCustomerStatus(booking.status),
-        participantCount: booking.guestCount,
-        productTitle: booking.orderItem?.productTitleSnapshot ?? 'رزرو سفر',
-        serviceLabel: this.customerServiceLabel(booking.serviceSnapshot),
-        orderReference: booking.orderItem?.order.id.toUpperCase() ?? null,
-        createdAt: booking.createdAt,
-        updatedAt: booking.updatedAt,
-      })),
+      items.map((item) => this.toCustomerBookingGroup(item)),
       total,
       query.page,
       query.pageSize,
     );
+  }
+
+  private toCustomerBookingGroup(item: CustomerBookingGroup) {
+    const fulfillment = new Map<
+      CustomerFacingBookingStatus,
+      { count: number; serviceLabels: Set<string> }
+    >();
+    for (const booking of item.bookings) {
+      const status = this.toCustomerStatus(booking.status);
+      const group = fulfillment.get(status) ?? { count: 0, serviceLabels: new Set<string>() };
+      group.count += 1;
+      for (const label of this.customerServiceLabels(booking.serviceSnapshot)) {
+        group.serviceLabels.add(label);
+      }
+      fulfillment.set(status, group);
+    }
+
+    const statuses = [...fulfillment.keys()];
+    const latestUpdate = item.bookings.reduce(
+      (latest, booking) => (booking.updatedAt > latest ? booking.updatedAt : latest),
+      item.createdAt,
+    );
+    return {
+      id: item.id,
+      status: statuses.length === 1 ? statuses[0] : 'MIXED',
+      participantCount: item.quantity,
+      productTitle: item.productTitleSnapshot,
+      productType: item.productType,
+      serviceLabels: [
+        ...new Set([...fulfillment.values()].flatMap(({ serviceLabels }) => [...serviceLabels])),
+      ],
+      fulfillment: [...fulfillment.entries()].map(([status, value]) => ({
+        status,
+        count: value.count,
+        serviceLabels: [...value.serviceLabels],
+      })),
+      productSnapshot: toPublicOrderProductSnapshot(item.productSnapshot),
+      orderReference: item.order.id.toUpperCase(),
+      createdAt: item.createdAt,
+      updatedAt: latestUpdate,
+    };
   }
 
   async listForAdmin(query: BookingListQueryDto) {
@@ -511,21 +560,19 @@ export class BookingService {
     return { id: supplier.id, displayName: supplier.displayName };
   }
 
-  toCustomerStatus(
-    status: BookingStatusValue,
-  ): 'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED' {
+  toCustomerStatus(status: BookingStatusValue): Exclude<CustomerFacingBookingStatus, 'MIXED'> {
     if (status === 'REJECTED' || status === 'FAILED') return 'UNAVAILABLE';
     if (status === 'COMPLETED') return 'CONFIRMED';
     return status;
   }
 
-  private customerServiceLabel(snapshot: Prisma.JsonValue | null): string | null {
+  private customerServiceLabels(snapshot: Prisma.JsonValue | null): string[] {
     const record = this.asRecord(snapshot);
-    if (!Array.isArray(record?.components)) return null;
+    if (!Array.isArray(record?.components)) return [];
     const titles = record.components
       .map((component) => this.asRecord(component)?.title)
       .filter((title): title is string => typeof title === 'string');
-    return titles.length ? [...new Set(titles)].join('، ') : null;
+    return [...new Set(titles)];
   }
 
   private toAdminBooking(booking: Prisma.BookingGetPayload<{ select: typeof adminBookingSelect }>) {

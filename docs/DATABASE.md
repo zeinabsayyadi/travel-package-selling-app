@@ -78,8 +78,9 @@ the deployment environment, not source control.
   booking lifecycle includes `PENDING`, `SUPPLIER_CONTACTED`, `CONFIRMED`,
   `REJECTED`, `CANCELLED`, `FAILED`, and legacy `COMPLETED`; `BookingEvent`
   records each status change, internal note, supplier reference, and actor.
-  Payment and order statuses remain independent. `Payment` stores payment
-  attempts and provider references; no payment processing is implemented.
+  Payment and order statuses remain independent. `Payment` stores Toman
+  amounts, exact provider Rial amounts, unique ZarinPal authorities/references,
+  failure reason codes, and transaction state.
 - `SiteSetting` and `Banner` provide data structures for site configuration
   and homepage promotion.
 - Related catalog records use restrictive deletion where history matters and
@@ -98,9 +99,10 @@ this way, including values larger than `Number.MAX_SAFE_INTEGER`.
 
 For other currencies, amounts use that currency's smallest standard unit and
 retain the corresponding explicit code (for example, cents with `USD`). No
-payment-provider conversion is performed in the database or serializer. A
-future payment adapter must convert from the internal amount and currency at
-its integration boundary and store provider amounts separately if needed.
+payment-provider conversion is performed in the database or serializer. The
+ZarinPal adapter converts whole Toman to integer Rial (`TOM * 10`) and stores
+the exact provider amount and `IRR` code separately; canonical payment amounts
+remain in Toman. See [`PAYMENTS.md`](./PAYMENTS.md) for gateway configuration.
 
 The legacy schema used `Decimal(14,2)` with `IRR` for Toman-facing prices. The
 first integer migration preserves those two decimal places as hundredths of a
@@ -143,10 +145,47 @@ transaction.
 `db:migrate` creates and applies development migrations from an interactive
 terminal. Review generated SQL before applying it. Commit migration files under
 `apps/api/prisma/migrations/`; use `db:deploy` to apply committed migrations in
-non-development environments. Do not reset the application database to
-resolve migration problems. `db:seed` is repeatable and upserts clearly marked
-draft demo records and the authorization role/permission catalogue. It does
-not create users, travelers, bookings, or orders.
+non-development environments.
+
+The standard seed has environment-specific behavior:
+
+- In development, it requires `NODE_ENV=development`,
+  `DEV_SEED_CONFIRM=yes`, a loopback PostgreSQL URL, and `DEV_ADMIN_PASSWORD`,
+  `DEV_CUSTOMER_PASSWORD`, and `DEV_SUPERADMIN_PASSWORD` values of at least 12
+  characters. It upserts four demo accounts, the authorization catalogue, 22
+  destinations, four fictional suppliers, and 30 clearly labeled published
+  products (8 packages, 7 flights, 6 accommodations, and 9 activities). Every
+  product has a distinct Wikimedia Commons image; see
+  [`DEMO_IMAGE_ATTRIBUTION.md`](DEMO_IMAGE_ATTRIBUTION.md). It does not create
+  travelers, bookings, or orders.
+- In production, it creates the authorization catalogue and only the
+  explicitly configured `PRODUCTION_SUPERADMIN_EMAIL` account with a strong
+  `PRODUCTION_SUPERADMIN_PASSWORD`. It refuses to overwrite an existing
+  non-superadministrator account and never creates development accounts or
+  catalogue records.
+
+The demo account emails are `admin@example.test`,
+`superadmin@example.test`, `customer1@example.test`, and
+`customer2@example.test`. Their passwords must be supplied in the ignored
+`apps/api/.env`; there are no seeded default passwords. Never copy these
+development accounts to production.
+
+`db:reset:dev` is a destructive convenience for rebuilding a local development
+database from committed migrations and seed data. It requires the exact
+`--confirm-reset=<databaseName>` argument, `NODE_ENV=development`, all seed
+passwords configured, and the database URL to name a loopback PostgreSQL host
+and a non-production-looking database. It additionally checks
+`current_database()` and `inet_server_addr()` on the live connection before
+running `prisma migrate reset --force`, then explicitly runs `prisma db seed`.
+Prisma ORM 7 does not seed automatically during `migrate reset`. The reset
+refuses CI and production environment signals. It is not a migration repair
+workflow; do not run it if the database contains data you need.
+
+Run it only when you intend to erase the named local database:
+
+```sh
+NODE_ENV=development corepack pnpm db:reset:dev -- --confirm-reset=travel_platform
+```
 
 The API connects to PostgreSQL during startup and disconnects on shutdown. It
 fails explicitly if `DATABASE_URL` is missing or the database is unavailable.
@@ -164,9 +203,11 @@ not accept file uploads.
 
 The cart, transactional checkout, customer order history/details, booking
 status display, manual supplier coordination, and administrative order
-management are implemented for supported trip packages and flights. Checkout
-creates pending orders, immutable item snapshots, and pending supplier bookings
-atomically. Payment processing and supplier portal remain future work.
+management are implemented for published, eligible products. Checkout creates
+pending orders and immutable item snapshots atomically. ZarinPal payment
+verification confirms eligible orders and creates supplier bookings in the same
+transaction; customer booking views group internal supplier fulfilment rows by
+order item. Supplier portal workflows remain future work.
 `Traveler` and the legacy booking fields remain nullable for compatibility
 with existing records.
 

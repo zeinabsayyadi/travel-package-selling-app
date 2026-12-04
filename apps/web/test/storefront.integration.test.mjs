@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const baseUrl = process.env.STOREFRONT_BASE_URL ?? 'http://127.0.0.1:3200';
+const baseUrl = process.env.STOREFRONT_BASE_URL ?? 'http://127.0.0.1:3000';
 
 async function page(path) {
   const response = await fetch(new URL(path, baseUrl));

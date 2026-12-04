@@ -23,6 +23,7 @@ interface OrderItemRow {
   productTitleSnapshot: string;
   productSnapshot: Prisma.JsonValue;
   quantity: number;
+  createdAt: Date;
   bookings: Array<{ supplierKey: string }>;
 }
 
@@ -79,6 +80,15 @@ function packageSnapshot() {
     title: 'بستهٔ کویری',
     provider: supplierSnapshot(supplierA, 'همراه سفر'),
     tripPackage: {
+      durationDays: 4,
+      includedServices: [],
+      excludedServices: [],
+      itinerary: [
+        { dayNumber: 1, title: 'ورود', description: null },
+        { dayNumber: 2, title: 'گشت نخست', description: null },
+        { dayNumber: 3, title: 'گشت دوم', description: null },
+        { dayNumber: 4, title: 'بازگشت', description: null },
+      ],
       components: [
         {
           title: 'اقامتگاه',
@@ -102,6 +112,7 @@ function orderItem(
     productTitleSnapshot: 'بستهٔ کویری',
     productSnapshot,
     quantity,
+    createdAt: new Date('2025-01-01T00:00:00.000Z'),
     bookings: [],
   };
 }
@@ -116,6 +127,14 @@ function makeOrder(overrides: Partial<OrderRow> = {}): OrderRow {
     items: [orderItem()],
     ...overrides,
   };
+}
+
+function paidOrder(overrides: Partial<OrderRow> = {}): OrderRow {
+  return makeOrder({
+    status: 'CONFIRMED',
+    payments: [{ status: 'SUCCEEDED' }],
+    ...overrides,
+  });
 }
 
 function emptyState(orders: OrderRow[] = [makeOrder()]): FakeState {
@@ -135,6 +154,20 @@ class FakePrisma {
   constructor(orders: OrderRow[] = [makeOrder()]) {
     this.state = emptyState(orders);
   }
+
+  readonly orderItem = {
+    findMany: async ({
+      where,
+      skip,
+      take,
+    }: {
+      where: { order: { is: { userId: string } } };
+      skip: number;
+      take: number;
+    }) => this.customerItems(where.order.is.userId).slice(skip, skip + take),
+    count: async ({ where }: { where: { order: { is: { userId: string } } } }) =>
+      this.customerItems(where.order.is.userId).length,
+  };
 
   async $transaction<T>(
     operation: ((transaction: Prisma.TransactionClient) => Promise<T>) | Array<Promise<unknown>>,
@@ -159,26 +192,6 @@ class FakePrisma {
   }
 
   readonly booking = {
-    findMany: async ({ where }: { where: { userId: string } }) =>
-      [...this.state.bookings.values()]
-        .filter((booking) => {
-          const order = booking.orderId ? this.state.orders.get(booking.orderId) : undefined;
-          return (
-            booking.userId === where.userId &&
-            order?.userId === where.userId &&
-            booking.orderItemId !== null
-          );
-        })
-        .map((booking) => this.customerBooking(booking)),
-    count: async ({ where }: { where: { userId: string } }) =>
-      [...this.state.bookings.values()].filter((booking) => {
-        const order = booking.orderId ? this.state.orders.get(booking.orderId) : undefined;
-        return (
-          booking.userId === where.userId &&
-          order?.userId === where.userId &&
-          booking.orderItemId !== null
-        );
-      }).length,
     findUnique: async ({ where }: { where: { id: string } }) => {
       const booking = this.state.bookings.get(where.id);
       return booking ? this.adminBooking(booking) : null;
@@ -306,23 +319,41 @@ class FakePrisma {
     };
   }
 
-  private customerBooking(booking: BookingRow) {
-    const order = booking.orderId ? this.state.orders.get(booking.orderId) : undefined;
-    const item = order?.items.find(({ id }) => id === booking.orderItemId);
-    return {
-      id: booking.id,
-      status: booking.status,
-      guestCount: booking.guestCount,
-      serviceSnapshot: booking.serviceSnapshot,
-      createdAt: booking.createdAt,
-      updatedAt: booking.updatedAt,
-      orderItem: item
-        ? {
-            productTitleSnapshot: item.productTitleSnapshot,
-            order: { id: order!.id, createdAt: new Date() },
-          }
-        : null,
-    };
+  private customerItems(userId: string) {
+    const items: Array<
+      Omit<OrderItemRow, 'bookings'> & {
+        order: { id: string; createdAt: Date };
+        bookings: Array<{
+          status: BookingStatusValue;
+          serviceSnapshot: Prisma.JsonValue | null;
+          createdAt: Date;
+          updatedAt: Date;
+        }>;
+      }
+    > = [];
+    for (const order of this.state.orders.values()) {
+      if (order.userId !== userId) continue;
+      for (const item of order.items) {
+        const bookings = [...this.state.bookings.values()].filter(
+          (booking) =>
+            booking.orderId === order.id &&
+            booking.orderItemId === item.id &&
+            booking.userId === userId,
+        );
+        if (bookings.length === 0) continue;
+        items.push({
+          ...item,
+          order: { id: order.id, createdAt: item.createdAt },
+          bookings: bookings.map((booking) => ({
+            status: booking.status,
+            serviceSnapshot: booking.serviceSnapshot,
+            createdAt: booking.createdAt,
+            updatedAt: booking.updatedAt,
+          })),
+        });
+      }
+    }
+    return items;
   }
 
   private adminBooking(booking: BookingRow) {
@@ -405,7 +436,7 @@ function serviceFor(store: FakePrisma): BookingService {
 }
 
 test('checkout materialization creates one pending booking per supplier and preserves quantity', async () => {
-  const store = new FakePrisma();
+  const store = new FakePrisma([paidOrder()]);
   await store.$transaction((transaction) =>
     serviceFor(store).ensureBookingsForOrder(transaction, orderId),
   );
@@ -430,7 +461,7 @@ test('checkout materialization creates one pending booking per supplier and pres
 });
 
 test('reprocessing an order is idempotent and preserves legacy bookings', async () => {
-  const store = new FakePrisma();
+  const store = new FakePrisma([paidOrder()]);
   const service = serviceFor(store);
   await Promise.all([
     store.$transaction((transaction) => service.ensureBookingsForOrder(transaction, orderId)),
@@ -448,13 +479,25 @@ test('reprocessing an order is idempotent and preserves legacy bookings', async 
   assert.equal(legacyStore.state.bookings.size, 1);
 });
 
-test('only supported order-item types create bookings', async () => {
-  const unsupported = makeOrder({
-    items: [orderItem(randomUUID(), 'ACCOMMODATION')],
-  });
-  const store = new FakePrisma([unsupported]);
-  await store.$transaction((transaction) =>
-    serviceFor(store).ensureBookingsForOrder(transaction, orderId),
+test('all supported order-item types create supplier bookings', async () => {
+  for (const productType of ['TRIP_PACKAGE', 'FLIGHT', 'ACCOMMODATION', 'ACTIVITY'] as const) {
+    const id = randomUUID();
+    const order = paidOrder({ items: [orderItem(id, productType)] });
+    const store = new FakePrisma([order]);
+    await store.$transaction((transaction) =>
+      serviceFor(store).ensureBookingsForOrder(transaction, orderId),
+    );
+    assert.equal(store.state.bookings.size, productType === 'TRIP_PACKAGE' ? 2 : 1, productType);
+  }
+});
+
+test('unpaid orders cannot materialize bookings', async () => {
+  const store = new FakePrisma();
+  await assert.rejects(
+    store.$transaction((transaction) =>
+      serviceFor(store).ensureBookingsForOrder(transaction, orderId),
+    ),
+    /رزروها فقط پس از تأیید پرداخت/,
   );
   assert.equal(store.state.bookings.size, 0);
 });
@@ -550,9 +593,10 @@ test('supplier reference and private notes are audited but excluded from custome
   assert.equal(JSON.stringify(response).includes('providerId'), false);
 });
 
-test('customer booking reads are scoped to the owner', async () => {
+test('customer booking reads group supplier records by owned order item', async () => {
   const store = new FakePrisma();
-  const owned = bookingForService(store, 'PENDING');
+  bookingForService(store, 'PENDING');
+  bookingForService(store, 'CONFIRMED', supplierB);
   const other = bookingForService(store, 'CONFIRMED');
   store.state.bookings.get(other)!.userId = randomUUID();
   const mismatchedOwner = bookingForService(store, 'FAILED');
@@ -562,8 +606,13 @@ test('customer booking reads are scoped to the owner', async () => {
   const rows = await serviceFor(store).getCustomerBookings(customerId, { page: 1, pageSize: 20 });
   assert.deepEqual(
     rows.data.map(({ id }) => id),
-    [owned],
+    [itemId],
   );
+  assert.equal(rows.data[0]?.status, 'MIXED');
+  assert.equal(rows.data[0]?.fulfillment.length, 2);
+  assert.equal(rows.data[0]?.participantCount, 4);
+  assert.equal(rows.data[0]?.productSnapshot?.tripPackage?.durationDays, 4);
+  assert.equal(rows.data[0]?.productSnapshot?.tripPackage?.itinerary.length, 4);
 });
 
 test('booking confirmation does not alter pending order or payment status', async () => {

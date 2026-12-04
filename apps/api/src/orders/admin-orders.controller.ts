@@ -41,7 +41,7 @@ import { OrdersService } from './orders.service.js';
 @ApiUnauthorizedResponse({ description: 'A valid access token is required.' })
 @ApiForbiddenResponse({ description: 'The current user lacks the required permission.' })
 @UseGuards(AccessTokenGuard, AccessControlGuard)
-@RequireRoles('ADMIN')
+@RequireRoles('ADMIN', 'SUPER_ADMIN')
 @Controller('admin/orders')
 export class AdminOrdersController {
   constructor(private readonly orders: OrdersService) {}

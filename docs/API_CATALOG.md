@@ -62,25 +62,29 @@ requests require an exact configured `Origin`; see
 | GET    | `/checkout/orders/:orderReference`                       | Customer bearer token | Read the caller's order details and fulfillment progress.         |
 | POST   | `/checkout/orders/:orderReference/cancellation-requests` | Customer bearer token | Request cancellation of an eligible owned order.                  |
 | GET    | `/bookings/me`                                           | Customer bearer token | List safe booking progress for the caller's orders.               |
+| POST   | `/payments/orders/:orderId/zarinpal`                     | Customer bearer token | Create or resume a ZarinPal payment for an owned pending order.   |
+| GET    | `/payments/zarinpal/callback`                            | Public callback       | Match the authority and verify payment server-side.               |
+| POST   | `/payments/:paymentId/verify`                            | Customer bearer token | Retry verification for an owned pending payment.                  |
+| GET    | `/payments/me`                                           | Customer bearer token | List customer-safe payment history.                               |
+| GET    | `/payments/:paymentId`                                   | Customer bearer token | Read customer-safe status without authority or merchant data.     |
 
 `POST /checkout` requires an `Idempotency-Key` header (8–128 visible ASCII
 characters) and a body shaped as
 `{ "items": [{ "cartItemId": "<uuid>", "quantity": 2 }] }`. The body identifies
 only the reviewed cart rows and quantities; all product details, availability,
 prices, currencies, and totals are re-read from the database. The submitted
-cart rows must still match the current cart. The endpoint accepts only
-published trip packages and valid future flights, rejects mixed-currency carts,
-and creates an order with `PENDING` status, plus `PENDING` bookings for each
-supported order-item/supplier pair. Creating a booking does not contact a
-supplier or confirm a reservation. The response includes the order
-UUID/reference, exact decimal-string total, customer-safe items, and booking
-statuses; supplier costs, supplier names, and internal notes are omitted.
+cart rows must still match the current cart. The endpoint accepts eligible
+published packages, future flights, accommodations, and activities with valid
+type-specific details, rejects mixed-currency carts, and creates an order with
+`PENDING` status; supplier bookings are deferred until payment is verified.
+The response includes the order UUID/reference, exact decimal-string total,
+and customer-safe items; supplier costs, supplier names, and internal notes
+are omitted.
 
 The idempotency key is scoped to the authenticated customer and stored with a
 hash of the cart-row/quantity selection. A same-key retry returns the original
 order; using the key for a different selection returns HTTP 409. Order creation,
-pending booking materialization, the idempotency record, and clearing the
-customer's cart commit atomically.
+the idempotency record, and clearing the customer's cart commit atomically.
 Cart mutations and checkout serialize on the customer's cart row. Failed
 checkout leaves the cart unchanged.
 
@@ -168,16 +172,16 @@ never included.
 
 ## Booking lifecycle and supplier coordination
 
-Booking rows are created in the checkout transaction from immutable
-order-item snapshots. A trip package creates one booking per distinct supplier
-in the package snapshot (including supplier-specific components); a flight
-creates one booking for its provider. Each row has its own status, so one
-supplier may confirm while another rejects. Unsupported accommodation and
-activity products do not create bookings. `POST /admin/bookings/orders/:orderId/process`
-is an idempotent retry for orders that have a checkout record. Older immutable
-snapshots may not contain supplier identity; these are materialized as
-unassigned bookings for staff to assign, while an existing legacy booking is
-never duplicated.
+Booking rows are created after verified payment from immutable order-item
+snapshots. A trip package creates one booking per distinct supplier in the
+package snapshot (including supplier-specific components); a flight creates
+one booking for its provider. Each row has its own status, so one supplier may
+confirm while another rejects. Customer views group these rows into one booking
+per purchased order item, including the complete package itinerary.
+`POST /admin/bookings/orders/:orderId/process` is an idempotent retry for paid,
+confirmed orders that have a checkout record. Older immutable snapshots may
+not contain supplier identity; these are materialized as unassigned bookings
+for staff to assign, while an existing legacy booking is never duplicated.
 
 Permissions: `bookings.read` for the staff queue and `bookings.manage` for
 processing and coordination mutations.
@@ -197,10 +201,11 @@ an explicit retry. Supplier confirmation is an explicit `bookings.manage`
 action and is only accepted after `SUPPLIER_CONTACTED`. Each change is
 serialized on the booking row and recorded in `BookingEvent`.
 
-Booking processing is not blocked by payment status. Payment records and order
-status are not changed by supplier coordination; staff can see payment state
-separately. No payment provider integration or external supplier integration
-exists.
+Booking processing requires a successful payment and a confirmed order.
+Payment records and order status are not changed by supplier coordination;
+staff can see payment state separately. The ZarinPal adapter and customer
+payment routes are described in [`PAYMENTS.md`](PAYMENTS.md); external supplier
+integration does not exist.
 
 ## Administrative order management
 
@@ -237,8 +242,8 @@ Order notes are stored as `NOTE_ADDED` audit events but are only selected by
 the notes endpoints. Cancellation decisions record their status, decision
 reason, administrator, and timestamp. Approval does not cancel supplier
 reservations, change order/payment state, or issue refunds. Payment status can
-only change through verified payment records; payment-provider integration and
-refund processing are not implemented.
+only change through verified payment records; refund processing is not
+implemented.
 
 ## Admin dashboard
 

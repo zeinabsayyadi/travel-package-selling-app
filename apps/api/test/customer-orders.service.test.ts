@@ -187,8 +187,9 @@ test('customer order list filters, sorts, paginates, and returns independent pro
   assert.equal(result.data[0]?.items.length, 2);
   assert.deepEqual(
     result.data[0]?.items[0]?.bookings.map(({ status }) => status),
-    ['CONFIRMED', 'PENDING'],
+    ['MIXED'],
   );
+  assert.deepEqual(result.data[0]?.items[0]?.bookings[0]?.serviceLabels, ['اقامتگاه', 'حمل‌ونقل']);
   assert.equal(result.data[0]?.items[1]?.bookings[0]?.status, 'UNAVAILABLE');
 
   const args = harness.getListArguments() as {

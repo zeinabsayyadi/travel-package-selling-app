@@ -22,7 +22,11 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AccessTokenGuard } from '../auth/access-token.guard.js';
-import { AccessControlGuard, RequirePermissions } from '../authorization/access-control.guard.js';
+import {
+  AccessControlGuard,
+  RequirePermissions,
+  RequireRoles,
+} from '../authorization/access-control.guard.js';
 import { CurrentUser } from '../authorization/current-user.decorator.js';
 import type { AuthenticatedPrincipal } from '../users/users.service.js';
 import {
@@ -38,6 +42,7 @@ import { BookingService } from './booking.service.js';
 @ApiUnauthorizedResponse({ description: 'A valid access token is required.' })
 @ApiForbiddenResponse({ description: 'The current user lacks the required permission.' })
 @UseGuards(AccessTokenGuard, AccessControlGuard)
+@RequireRoles('ADMIN', 'SUPER_ADMIN')
 @Controller('admin/bookings')
 export class AdminBookingsController {
   constructor(private readonly bookings: BookingService) {}

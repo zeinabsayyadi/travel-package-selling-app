@@ -38,6 +38,7 @@ const checkoutOrderSelect = {
           id: true,
           status: true,
           guestCount: true,
+          serviceSnapshot: true,
         },
       },
     },
@@ -132,7 +133,6 @@ export class CheckoutService {
               'این کلید ثبت سفارش قبلاً برای انتخاب دیگری استفاده شده است.',
             );
           }
-          await this.bookings.ensureBookingsForOrder(transaction, previous.order.id);
           return transaction.order.findUniqueOrThrow({
             where: { id: previous.order.id },
             select: checkoutOrderSelect,
@@ -158,11 +158,6 @@ export class CheckoutService {
           const unavailableReason = unavailableProductReason(product);
           if (unavailableReason) {
             throw new BadRequestException(`${product.title}: ${unavailableReason}`);
-          }
-          if (!['TRIP_PACKAGE', 'FLIGHT'].includes(product.type)) {
-            throw new BadRequestException(
-              'این نوع محصول در حال حاضر برای ثبت سفارش پشتیبانی نمی‌شود.',
-            );
           }
           if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) {
             throw new BadRequestException('تعداد مسافران باید بین ۱ تا ۹۹ نفر باشد.');
@@ -230,8 +225,6 @@ export class CheckoutService {
             requestHash,
           },
         });
-
-        await this.bookings.ensureBookingsForOrder(transaction, createdOrder.id);
 
         const removed = await transaction.cartItem.deleteMany({ where: { cartId: cart.id } });
         if (removed.count !== cartItems.length) {
@@ -398,6 +391,28 @@ export class CheckoutService {
               baggageInformation: product.flight.baggageInformation,
             }
           : null,
+      accommodation:
+        product.type === 'ACCOMMODATION' && product.accommodation
+          ? {
+              propertyName: product.accommodation.propertyName,
+              lodgingType: product.accommodation.lodgingType,
+              starRating: product.accommodation.starRating,
+              guestCapacity: product.accommodation.guestCapacity,
+              checkInTime: product.accommodation.checkInTime,
+              checkOutTime: product.accommodation.checkOutTime,
+              amenities: product.accommodation.amenities,
+            }
+          : null,
+      activity:
+        product.type === 'ACTIVITY' && product.activity
+          ? {
+              activityType: product.activity.activityType,
+              durationMinutes: product.activity.durationMinutes,
+              meetingLocation: product.activity.meetingLocation,
+              includedServices: product.activity.includedServices,
+              excludedServices: product.activity.excludedServices,
+            }
+          : null,
     };
   }
 
@@ -418,19 +433,7 @@ export class CheckoutService {
         currencyCode: item.currencyCode.trim(),
         lineTotalAmount: item.lineTotalAmount.toString(10),
       })),
-      bookings: order.items.flatMap((item) =>
-        item.bookings.map((booking) => ({
-          id: booking.id,
-          status:
-            booking.status === 'REJECTED' || booking.status === 'FAILED'
-              ? 'UNAVAILABLE'
-              : booking.status === 'COMPLETED'
-                ? 'CONFIRMED'
-                : booking.status,
-          productTitle: item.productTitleSnapshot,
-          participantCount: booking.guestCount,
-        })),
-      ),
+      bookings: order.items.flatMap((item) => this.customerBookingSummary(item)),
     };
   }
 
@@ -478,15 +481,41 @@ export class CheckoutService {
         currencyCode: item.currencyCode.trim(),
         lineTotalAmount: item.lineTotalAmount.toString(10),
         productSnapshot: toPublicOrderProductSnapshot(item.productSnapshot),
-        bookings: item.bookings.map((booking, index) => ({
-          id: booking.id,
-          groupNumber: index + 1,
-          status: this.bookings.toCustomerStatus(booking.status),
-          participantCount: booking.guestCount,
-          serviceLabels: this.bookingServiceLabels(booking.serviceSnapshot),
-        })),
+        bookings: this.customerBookingSummary(item),
       })),
     };
+  }
+
+  private customerBookingSummary(item: {
+    id: string;
+    productTitleSnapshot: string;
+    quantity: number;
+    bookings: Array<{
+      status: Parameters<BookingService['toCustomerStatus']>[0];
+      serviceSnapshot?: Prisma.JsonValue | null;
+    }>;
+  }) {
+    if (item.bookings.length === 0) return [];
+    const statuses = [
+      ...new Set(item.bookings.map(({ status }) => this.bookings.toCustomerStatus(status))),
+    ];
+    const serviceLabels = [
+      ...new Set(
+        item.bookings.flatMap(({ serviceSnapshot }) =>
+          this.bookingServiceLabels(serviceSnapshot ?? null),
+        ),
+      ),
+    ];
+    return [
+      {
+        id: item.id,
+        groupNumber: 1,
+        status: statuses.length === 1 ? statuses[0]! : 'MIXED',
+        productTitle: item.productTitleSnapshot,
+        participantCount: item.quantity,
+        serviceLabels,
+      },
+    ];
   }
 
   private bookingServiceLabels(snapshot: Prisma.JsonValue | null): string[] {

@@ -8,6 +8,9 @@
     "prisma/seed.ts",
     "prisma/seed-development.ts",
     "prisma/development-seed-guard.ts",
+    "prisma/development-database-guard.ts",
+    "prisma/reset-development.ts",
+    "prisma/seed-data/**/*.ts",
     "src/generated/prisma/**/*.ts"
   ],
   "exclude": ["node_modules", "dist"]

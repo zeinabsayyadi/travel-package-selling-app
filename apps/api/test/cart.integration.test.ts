@@ -26,9 +26,13 @@ let prisma: PrismaService;
 let providerId: string;
 let destinationId: string;
 let packageProductId: string;
+let secondPackageProductId: string;
 let flightProductId: string;
+let secondFlightProductId: string;
 let accommodationProductId: string;
+let secondAccommodationProductId: string;
 let activityProductId: string;
+let secondActivityProductId: string;
 let draftProductId: string;
 
 async function request(
@@ -123,6 +127,34 @@ before(async () => {
   });
   void trip;
 
+  const secondPackage = await prisma.product.create({
+    data: {
+      providerId,
+      type: 'TRIP_PACKAGE',
+      title: 'بستهٔ آزمایشی دوم',
+      slug: `${slugPrefix}-package-second`,
+      status: 'PUBLISHED',
+      sellingPriceAmount: 50000n,
+      sellingCurrencyCode: 'TOM',
+      destinations: { create: { destinationId, position: 1 } },
+    },
+    select: { id: true },
+  });
+  secondPackageProductId = secondPackage.id;
+  await prisma.travelPackage.create({
+    data: {
+      providerId,
+      productId: secondPackageProductId,
+      title: 'بستهٔ آزمایشی دوم',
+      slug: `${slugPrefix}-package-second`,
+      durationDays: 3,
+      priceAmount: 50000n,
+      currencyCode: 'TOM',
+      status: 'PUBLISHED',
+      destinations: { create: { destinationId, position: 1 } },
+    },
+  });
+
   const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   const arrival = new Date(future.getTime() + 90 * 60 * 1000);
   const flightProduct = await prisma.product.create({
@@ -149,6 +181,31 @@ before(async () => {
     select: { id: true },
   });
   flightProductId = flightProduct.id;
+  const secondFuture = new Date(Date.now() + 40 * 24 * 60 * 60 * 1000);
+  const secondFlight = await prisma.product.create({
+    data: {
+      providerId,
+      type: 'FLIGHT',
+      title: 'پرواز آزمایشی دوم',
+      slug: `${slugPrefix}-flight-second`,
+      status: 'PUBLISHED',
+      sellingPriceAmount: 14000n,
+      sellingCurrencyCode: 'USD',
+      destinations: { create: { destinationId, position: 1 } },
+      flight: {
+        create: {
+          airline: 'Second Cart Test Airline',
+          originCode: 'THR',
+          destinationCode: 'KIH',
+          departureAt: secondFuture,
+          arrivalAt: new Date(secondFuture.getTime() + 90 * 60 * 1000),
+          durationMinutes: 90,
+        },
+      },
+    },
+    select: { id: true },
+  });
+  secondFlightProductId = secondFlight.id;
 
   const accommodation = await prisma.product.create({
     data: {
@@ -165,6 +222,21 @@ before(async () => {
     select: { id: true },
   });
   accommodationProductId = accommodation.id;
+  const secondAccommodation = await prisma.product.create({
+    data: {
+      providerId,
+      type: 'ACCOMMODATION',
+      title: 'اقامتگاه دوم بدون تاریخ',
+      slug: `${slugPrefix}-accommodation-second`,
+      status: 'PUBLISHED',
+      sellingPriceAmount: 12000n,
+      sellingCurrencyCode: 'TOM',
+      destinations: { create: { destinationId, position: 1 } },
+      accommodation: { create: { propertyName: 'اقامتگاه آزمایشی دوم' } },
+    },
+    select: { id: true },
+  });
+  secondAccommodationProductId = secondAccommodation.id;
 
   const activity = await prisma.product.create({
     data: {
@@ -181,6 +253,21 @@ before(async () => {
     select: { id: true },
   });
   activityProductId = activity.id;
+  const secondActivity = await prisma.product.create({
+    data: {
+      providerId,
+      type: 'ACTIVITY',
+      title: 'تجربهٔ آزمایشی دوم',
+      slug: `${slugPrefix}-activity-second`,
+      status: 'PUBLISHED',
+      sellingPriceAmount: 6000n,
+      sellingCurrencyCode: 'TOM',
+      destinations: { create: { destinationId, position: 1 } },
+      activity: { create: { activityType: 'بازدید آزمایشی دوم' } },
+    },
+    select: { id: true },
+  });
+  secondActivityProductId = secondActivity.id;
 
   const draft = await prisma.product.create({
     data: {
@@ -220,9 +307,13 @@ after(async () => {
     await prisma.user.deleteMany({ where: { id: { in: userIds.map(({ id }) => id) } } });
     const productIds = [
       packageProductId,
+      secondPackageProductId,
       flightProductId,
+      secondFlightProductId,
       accommodationProductId,
+      secondAccommodationProductId,
       activityProductId,
+      secondActivityProductId,
       draftProductId,
     ].filter(Boolean);
     await prisma.travelPackage.deleteMany({ where: { productId: { in: productIds } } });
@@ -263,7 +354,7 @@ test('cart enforces ownership, publication, supported configuration, and exact c
   });
   assert.equal(invalidQuantity.status, 400);
 
-  for (const productId of [accommodationProductId, activityProductId, draftProductId]) {
+  for (const productId of [draftProductId]) {
     const unsupported = await request('POST', '/api/v1/cart/items', {
       token: customerToken,
       body: { productId, quantity: 1 },
@@ -372,4 +463,25 @@ test('cart enforces ownership, publication, supported configuration, and exact c
   const emptyBody = (await empty.json()) as { items: unknown[]; itemCount: number };
   assert.deepEqual(emptyBody.items, []);
   assert.equal(emptyBody.itemCount, 0);
+
+  for (const productId of [
+    accommodationProductId,
+    secondAccommodationProductId,
+    activityProductId,
+    secondActivityProductId,
+    secondPackageProductId,
+    secondFlightProductId,
+  ]) {
+    const added = await request('POST', '/api/v1/cart/items', {
+      token: customerToken,
+      body: { productId, quantity: 2 },
+    });
+    assert.equal(added.status, 201);
+    const addedCart = (await added.json()) as {
+      items: Array<{ productId: string; available: boolean; quantity: number }>;
+    };
+    const addedItem = addedCart.items.find((item) => item.productId === productId);
+    assert.equal(addedItem?.available, true);
+    assert.equal(addedItem?.quantity, 2);
+  }
 });

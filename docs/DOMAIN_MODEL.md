@@ -77,8 +77,7 @@ Each supported checked-out order item creates one pending booking for each
 distinct supplier represented in its immutable snapshot. Trip-package
 components with no explicit supplier are coordinated through the package's
 primary supplier. Flight bookings use the flight product's supplier.
-Accommodation and activity items do not create bookings because checkout does
-not support them.
+Flight, accommodation, and activity bookings use their product's supplier.
 
 Supplier bookings progress independently. Staff may move a pending booking to
 supplier-contacted, rejected, cancelled, or failed; a supplier-contacted
@@ -87,11 +86,12 @@ bookings may be cancelled, and failed bookings may be returned to pending for
 an explicit retry. Rejected and cancelled bookings are terminal. Each mutation
 records the authenticated staff actor and timestamp in `BookingEvent`.
 
-Payment status does not gate booking processing and is never changed by a
-booking action. This permits manual coordination before payment exists; staff
-must review order and payment status separately. Customer booking responses
-omit supplier identity/contact data, private notes, supplier references, and
-administrative audit metadata.
+For checkout orders, supplier bookings are materialized only after the payment
+has been verified server-side and the order is confirmed. Supplier coordination
+never changes payment or order state; staff must review those states separately.
+Customer booking responses group supplier fulfilment rows by purchased order
+item and omit supplier identity/contact data, private notes, supplier
+references, and administrative audit metadata.
 
 ## Order operations and cancellation requests
 

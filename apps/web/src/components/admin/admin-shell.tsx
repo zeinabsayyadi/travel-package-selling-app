@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Menu, X } from 'lucide-react';
+import { Home, Menu, UserRound, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useCustomer } from '@/components/auth/customer-provider';
@@ -58,7 +58,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user.roles.includes('ADMIN')) {
+  if (!user.roles.includes('ADMIN') && !user.roles.includes('SUPER_ADMIN')) {
     return (
       <section className="admin-access-denied" role="alert">
         <h1>دسترسی مجاز نیست</h1>
@@ -162,6 +162,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </>
             )}
           </div>
+          <nav className="admin-return-links" aria-label="پیوندهای بازگشت">
+            <Link href="/account" aria-label="بازگشت به حساب کاربری">
+              <UserRound aria-hidden="true" size={16} />
+              <span>بازگشت به حساب کاربری</span>
+            </Link>
+            <Link href="/" aria-label="صفحهٔ اصلی سایت">
+              <Home aria-hidden="true" size={16} />
+              <span>صفحهٔ اصلی سایت</span>
+            </Link>
+          </nav>
           <div className="admin-user">
             <span className="admin-user-mark" aria-hidden="true">
               {user.fullName.trim().slice(0, 1)}

@@ -16,6 +16,8 @@ export function toPublicOrderProductSnapshot(snapshot: Prisma.JsonValue) {
 
   const trip = asRecord(product.tripPackage);
   const flight = asRecord(product.flight);
+  const accommodation = asRecord(product.accommodation);
+  const activity = asRecord(product.activity);
   return {
     type: product.type,
     title: product.title,
@@ -80,6 +82,26 @@ export function toPublicOrderProductSnapshot(snapshot: Prisma.JsonValue) {
           durationMinutes: flight.durationMinutes,
           cabinClass: flight.cabinClass,
           baggageInformation: flight.baggageInformation,
+        }
+      : null,
+    accommodation: accommodation
+      ? {
+          propertyName: accommodation.propertyName,
+          lodgingType: accommodation.lodgingType,
+          starRating: accommodation.starRating,
+          guestCapacity: accommodation.guestCapacity,
+          checkInTime: accommodation.checkInTime,
+          checkOutTime: accommodation.checkOutTime,
+          amenities: accommodation.amenities,
+        }
+      : null,
+    activity: activity
+      ? {
+          activityType: activity.activityType,
+          durationMinutes: activity.durationMinutes,
+          meetingLocation: activity.meetingLocation,
+          includedServices: activity.includedServices,
+          excludedServices: activity.excludedServices,
         }
       : null,
   };

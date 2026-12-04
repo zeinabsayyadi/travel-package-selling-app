@@ -16,11 +16,11 @@ test('database stores package money as a JavaScript bigint', async () => {
       providerId_slug: {
         providerId: (
           await prisma.provider.findUniqueOrThrow({
-            where: { slug: 'demo-provider' },
+            where: { slug: 'demo-market-tours' },
             select: { id: true },
           })
         ).id,
-        slug: 'demo-yazd-walk',
+        slug: 'demo-package-tehran-yazd',
       },
     },
     select: { priceAmount: true, currencyCode: true },
@@ -33,7 +33,7 @@ test('database stores package money as a JavaScript bigint', async () => {
 
 test('database rejects package durations below one day', async () => {
   const provider = await prisma.provider.findUniqueOrThrow({
-    where: { slug: 'demo-provider' },
+    where: { slug: 'demo-market-tours' },
     select: { id: true },
   });
 

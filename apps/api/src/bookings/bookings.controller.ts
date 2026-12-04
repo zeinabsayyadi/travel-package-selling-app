@@ -17,7 +17,7 @@ import { BookingService } from './booking.service.js';
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: 'A valid access token is required.' })
 @UseGuards(AccessTokenGuard, AccessControlGuard)
-@RequireRoles('CUSTOMER')
+@RequireRoles('CUSTOMER', 'ADMIN', 'SUPER_ADMIN')
 @Controller('bookings')
 export class BookingsController {
   constructor(private readonly bookings: BookingService) {}

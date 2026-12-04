@@ -8,8 +8,10 @@ provides a Persian RTL storefront for browsing destinations and published
 products. Phase 5 adds customer accounts and a PostgreSQL-backed persistent
 cart. Phase 6 adds transactional checkout, manually coordinated supplier
 bookings, customer order history/details, and administrative order management.
-Phase 7A adds a permission-aware admin shell and database-backed overview.
-Payment processing and supplier self-service remain future work.
+Phase 6G adds permission-aware account/admin navigation, grouped customer
+bookings, and a server-verified ZarinPal payment flow. Payment processing is
+configured separately and remains disabled until its backend credentials and
+callback URL are supplied.
 
 ## Requirements
 
@@ -58,6 +60,34 @@ corepack pnpm db:status
 corepack pnpm test:db
 ```
 
+The standard seed has three modes: `db:seed` in development requires
+`NODE_ENV=development`, `DEV_SEED_CONFIRM=yes`, a loopback PostgreSQL URL, and
+three development passwords of at least 12 characters in `apps/api/.env`:
+`DEV_ADMIN_PASSWORD`, `DEV_CUSTOMER_PASSWORD`, and
+`DEV_SUPERADMIN_PASSWORD`. It creates clearly marked demo records and the
+accounts `admin@example.test`, `superadmin@example.test`,
+`customer1@example.test`, and `customer2@example.test`. The passwords are
+never defaulted or printed. In production, the seed creates only the
+authorization catalogue and a configured superadministrator; it does not
+create demo users, destinations, suppliers, or products.
+
+To deliberately rebuild a local development database from committed
+migrations and seed data, confirm its exact database name:
+
+```sh
+NODE_ENV=development corepack pnpm db:reset:dev -- --confirm-reset=travel_platform
+```
+
+This command is destructive. It refuses non-loopback hosts, production-like
+database names, CI, and a mismatched confirmation or connected database. It
+also requires the development passwords above before it resets. Replace
+`travel_platform` with the exact database name in your local `DATABASE_URL`;
+never run it against data you need to preserve. To only seed an existing
+development database without resetting it, use
+`NODE_ENV=development DEV_SEED_CONFIRM=yes corepack pnpm db:seed`.
+See [`docs/DATABASE.md`](docs/DATABASE.md) for all guard details and the image
+attribution record.
+
 To add the isolated Phase 4.1 storefront sample catalogue to a local development
 database, run the existing seed first, then explicitly opt in:
 
@@ -87,6 +117,8 @@ compatibility notes, and [docs/DATABASE.md](docs/DATABASE.md) for the current
 schema, money representation, migration workflow, and database limitations.
 See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for authentication,
 refresh sessions, authorization, security settings and API behavior.
+See [docs/PAYMENTS.md](docs/PAYMENTS.md) for ZarinPal sandbox configuration,
+callback handling, exact currency conversion, and payment testing.
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md),
 [docs/API_CATALOG.md](docs/API_CATALOG.md), and

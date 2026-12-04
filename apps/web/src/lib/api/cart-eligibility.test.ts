@@ -81,11 +81,37 @@ test('cart eligibility permits packages and only future, ordered flights', () =>
   );
 });
 
-test('cart eligibility explains product types lacking required booking selections', () => {
-  const accommodation = cartEligibility(product('ACCOMMODATION'));
-  const activity = cartEligibility(product('ACTIVITY'));
-  assert.equal(accommodation.supported, false);
-  assert.equal(activity.supported, false);
-  if (!accommodation.supported) assert.match(accommodation.reason, /تاریخ اقامت/);
-  if (!activity.supported) assert.match(activity.reason, /زمان‌بندی/);
+test('cart eligibility allows complete accommodation and activity details', () => {
+  assert.deepEqual(
+    cartEligibility(
+      product('ACCOMMODATION', {
+        accommodation: {
+          propertyName: 'اقامتگاه',
+          lodgingType: null,
+          starRating: null,
+          guestCapacity: 3,
+          checkInTime: null,
+          checkOutTime: null,
+          amenities: [],
+        },
+      }),
+    ),
+    { supported: true },
+  );
+  assert.deepEqual(
+    cartEligibility(
+      product('ACTIVITY', {
+        activity: {
+          activityType: 'تجربه',
+          durationMinutes: null,
+          meetingLocation: null,
+          includedServices: [],
+          excludedServices: [],
+        },
+      }),
+    ),
+    { supported: true },
+  );
+  assert.equal(cartEligibility(product('ACCOMMODATION')).supported, false);
+  assert.equal(cartEligibility(product('ACTIVITY')).supported, false);
 });

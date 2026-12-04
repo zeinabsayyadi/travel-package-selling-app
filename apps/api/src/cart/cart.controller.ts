@@ -29,7 +29,7 @@ import { CartService } from './cart.service.js';
 @ApiTags('Customer cart')
 @ApiBearerAuth()
 @UseGuards(AccessTokenGuard, AccessControlGuard)
-@RequireRoles('CUSTOMER')
+@RequireRoles('CUSTOMER', 'ADMIN', 'SUPER_ADMIN')
 @Controller('cart')
 export class CartController {
   constructor(private readonly cart: CartService) {}

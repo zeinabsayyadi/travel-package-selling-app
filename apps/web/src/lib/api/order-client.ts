@@ -49,6 +49,22 @@ export interface CustomerProductSnapshot {
     cabinClass: string | null;
     baggageInformation: string | null;
   } | null;
+  accommodation: {
+    propertyName: string;
+    lodgingType: string | null;
+    starRating: number | null;
+    guestCapacity: number | null;
+    checkInTime: string | null;
+    checkOutTime: string | null;
+    amenities: string[];
+  } | null;
+  activity: {
+    activityType: string;
+    durationMinutes: number | null;
+    meetingLocation: string | null;
+    includedServices: string[];
+    excludedServices: string[];
+  } | null;
 }
 
 export interface CustomerOrderBookingView {
@@ -125,6 +141,7 @@ export function customerOrderBookingProgressLabel(status: CustomerBookingProgres
     CONFIRMED: 'رزرو تأیید شده',
     UNAVAILABLE: 'این رزرو در دسترس نیست',
     CANCELLED: 'رزرو لغو شده',
+    MIXED: 'رزروها در وضعیت‌های متفاوت',
   };
   return labels[status];
 }

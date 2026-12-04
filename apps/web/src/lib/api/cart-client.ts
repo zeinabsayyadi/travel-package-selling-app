@@ -42,9 +42,11 @@ export interface CheckoutOrderView {
   }>;
   bookings: Array<{
     id: string;
-    status: 'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED';
+    groupNumber: number;
+    status: 'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED' | 'MIXED';
     productTitle: string;
     participantCount: number;
+    serviceLabels: string[];
   }>;
 }
 

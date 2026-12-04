@@ -17,6 +17,7 @@ import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { AdminDashboardModule } from './admin-dashboard/admin-dashboard.module.js';
+import { PaymentModule } from './payments/payment.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { AdminDashboardModule } from './admin-dashboard/admin-dashboard.module.j
     CheckoutModule,
     OrdersModule,
     AdminDashboardModule,
+    PaymentModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

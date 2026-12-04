@@ -35,8 +35,6 @@ interface FakeState {
   }>;
 }
 
-const bookingMaterializations: string[] = [];
-
 const productBase: CartProduct = {
   id: randomUUID(),
   title: 'بستهٔ آزمایشی',
@@ -67,6 +65,8 @@ const productBase: CartProduct = {
     components: [],
   },
   flight: null,
+  accommodation: null,
+  activity: null,
 };
 
 function checkoutInput(id = cartItemId, quantity = 3): CreateCheckoutDto {
@@ -247,13 +247,14 @@ class FakePrisma {
 }
 
 function serviceFor(fake: FakePrisma): CheckoutService {
-  bookingMaterializations.length = 0;
-  const bookings = {
-    ensureBookingsForOrder: async (_transaction: unknown, orderId: string) => {
-      bookingMaterializations.push(orderId);
+  const bookingStatus = {
+    toCustomerStatus(status: string) {
+      if (status === 'REJECTED' || status === 'FAILED') return 'UNAVAILABLE';
+      if (status === 'COMPLETED') return 'CONFIRMED';
+      return status;
     },
   } as unknown as BookingService;
-  return new CheckoutService(fake as unknown as PrismaService, bookings);
+  return new CheckoutService(fake as unknown as PrismaService, bookingStatus);
 }
 
 async function rejectCheckout(
@@ -286,7 +287,7 @@ test('checkout creates a pending order using exact current prices and clears onl
   assert.equal(confirmation.orderReference, confirmation.orderId.toUpperCase());
   assert.deepEqual(fake.state.carts.get(userId)?.items, []);
   assert.equal(fake.state.orders.length, 1);
-  assert.deepEqual(bookingMaterializations, [fake.state.orders[0]?.id]);
+  assert.deepEqual(fake.state.orders[0]?.items[0]?.bookings, []);
   const savedItem = fake.state.orderItemWrites[0]!;
   const snapshot = JSON.parse(JSON.stringify(savedItem.productSnapshot)) as Record<string, unknown>;
   assert.equal(snapshot.title, productBase.title);
@@ -299,6 +300,49 @@ test('checkout creates a pending order using exact current prices and clears onl
   assert.equal(savedItem.supplierCostCurrencyCode, 'USD');
   assert.equal(JSON.stringify(snapshot).includes('supplierCost'), false);
   assert.equal(JSON.stringify(confirmation).includes('supplierCost'), false);
+});
+
+test('checkout snapshots valid accommodation and activity products', async () => {
+  const purchasableProducts: CartProduct[] = [
+    {
+      ...productBase,
+      type: 'ACCOMMODATION',
+      travelPackage: null,
+      accommodation: {
+        propertyName: 'اقامتگاه آزمایشی',
+        lodgingType: 'HOTEL',
+        starRating: 4,
+        guestCapacity: 6,
+        checkInTime: null,
+        checkOutTime: null,
+        amenities: ['استخر'],
+      },
+    },
+    {
+      ...productBase,
+      type: 'ACTIVITY',
+      travelPackage: null,
+      activity: {
+        activityType: 'تور طبیعت‌گردی',
+        durationMinutes: 180,
+        meetingLocation: 'میدان شهر',
+        includedServices: ['راهنما'],
+        excludedServices: [],
+      },
+    },
+  ];
+
+  for (const product of purchasableProducts) {
+    const fake = new FakePrisma([item(product)]);
+    await serviceFor(fake).createOrder(userId, `checkout-${product.type}-key`, checkoutInput());
+    const snapshot = JSON.parse(
+      JSON.stringify(fake.state.orderItemWrites[0]?.productSnapshot),
+    ) as Record<string, { propertyName?: string; activityType?: string } | null>;
+    assert.ok(
+      product.type === 'ACCOMMODATION' ? snapshot.accommodation : snapshot.activity,
+      product.type,
+    );
+  }
 });
 
 test('checkout rejects an empty cart and leaves it unchanged', async () => {

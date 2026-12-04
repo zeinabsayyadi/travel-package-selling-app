@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { AccountFrame } from '@/components/account/account-frame';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -65,17 +66,60 @@ export default function CustomerBookingsPage() {
                   <article className="booking-customer-card" key={booking.id}>
                     <div>
                       <h2>{booking.productTitle}</h2>
-                      {booking.serviceLabel && <p>خدمت: {booking.serviceLabel}</p>}
+                      {booking.serviceLabels.length > 0 && (
+                        <p>خدمات: {booking.serviceLabels.join('، ')}</p>
+                      )}
+                      {booking.productSnapshot?.tripPackage && (
+                        <p>
+                          مدت سفر:{' '}
+                          {new Intl.NumberFormat('fa-IR').format(
+                            booking.productSnapshot.tripPackage.durationDays,
+                          )}{' '}
+                          روز
+                        </p>
+                      )}
                       {booking.orderReference && (
                         <p>
                           شمارهٔ سفارش: <bdi dir="ltr">{booking.orderReference}</bdi>
                         </p>
                       )}
                       <p>{new Intl.NumberFormat('fa-IR').format(booking.participantCount)} مسافر</p>
+                      {booking.fulfillment.map((progress) => (
+                        <p key={progress.status}>
+                          {customerBookingStatusLabel(progress.status)}: {progress.count}
+                          {progress.serviceLabels.length
+                            ? ` · ${progress.serviceLabels.join('، ')}`
+                            : ''}
+                        </p>
+                      ))}
                     </div>
                     <strong className={`booking-status booking-status-${booking.status}`}>
                       {customerBookingStatusLabel(booking.status)}
                     </strong>
+                    {booking.orderReference && (
+                      <Link
+                        className="text-link"
+                        href={`/account/orders/${encodeURIComponent(booking.orderReference)}`}
+                      >
+                        مشاهدهٔ جزئیات سفارش و برنامهٔ سفر
+                      </Link>
+                    )}
+                    {booking.productSnapshot?.tripPackage?.itinerary.length ? (
+                      <details>
+                        <summary>برنامهٔ کامل روزهای سفر</summary>
+                        <ol>
+                          {booking.productSnapshot.tripPackage.itinerary.map((day) => (
+                            <li key={day.dayNumber}>
+                              <strong>
+                                روز {new Intl.NumberFormat('fa-IR').format(day.dayNumber)}:{' '}
+                                {day.title}
+                              </strong>
+                              {day.description && <p>{day.description}</p>}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    ) : null}
                   </article>
                 ))}
                 {result.pagination.pageCount > 1 && (

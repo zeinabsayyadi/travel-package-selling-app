@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AccountFrame } from '@/components/account/account-frame';
+import { PaymentAction } from '@/components/account/payment-action';
 import { RemoteImage } from '@/components/ui/remote-image';
 import { customerBookingStatusLabel, type CustomerBookingStatus } from '@/lib/api/booking-client';
 import { formatMoney } from '@/lib/format/money';
@@ -130,6 +131,9 @@ export function OrderDetailScreen({ orderReference }: { orderReference: string }
                 <strong>{customerOrderBookingProgressLabel(order.bookingProgress)}</strong>
               </div>
             </section>
+            {order.status === 'PENDING' && order.paymentStatus !== 'SUCCEEDED' && (
+              <PaymentAction orderId={order.orderId} />
+            )}
 
             <section className="order-cancellation-panel" aria-labelledby="cancellation-title">
               <h2 id="cancellation-title">درخواست لغو سفارش</h2>

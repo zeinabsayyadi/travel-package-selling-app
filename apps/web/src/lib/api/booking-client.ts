@@ -1,7 +1,8 @@
 import { AuthApiError, authenticatedFetch } from './auth-client.ts';
+import type { CustomerProductSnapshot } from './order-client.ts';
 
 export type CustomerBookingStatus =
-  'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED';
+  'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED' | 'MIXED';
 
 export type AdminBookingStatus =
   | 'PENDING'
@@ -17,7 +18,14 @@ export interface CustomerBookingView {
   status: CustomerBookingStatus;
   participantCount: number;
   productTitle: string;
-  serviceLabel: string | null;
+  productType: string;
+  serviceLabels: string[];
+  fulfillment: Array<{
+    status: Exclude<CustomerBookingStatus, 'MIXED'>;
+    count: number;
+    serviceLabels: string[];
+  }>;
+  productSnapshot: CustomerProductSnapshot | null;
   orderReference: string | null;
   createdAt: string;
   updatedAt: string;
@@ -75,6 +83,7 @@ const customerStatusLabels: Record<CustomerBookingStatus, string> = {
   CONFIRMED: 'رزرو تأیید شده',
   UNAVAILABLE: 'این رزرو در دسترس نیست',
   CANCELLED: 'رزرو لغو شده',
+  MIXED: 'هماهنگی بخش‌های مختلف رزرو در وضعیت‌های متفاوت',
 };
 
 const adminStatusLabels: Record<AdminBookingStatus, string> = {

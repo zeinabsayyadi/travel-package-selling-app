@@ -75,6 +75,26 @@ export const cartProductSelect = {
       baggageInformation: true,
     },
   },
+  accommodation: {
+    select: {
+      propertyName: true,
+      lodgingType: true,
+      starRating: true,
+      guestCapacity: true,
+      checkInTime: true,
+      checkOutTime: true,
+      amenities: true,
+    },
+  },
+  activity: {
+    select: {
+      activityType: true,
+      durationMinutes: true,
+      meetingLocation: true,
+      includedServices: true,
+      excludedServices: true,
+    },
+  },
 } satisfies Prisma.ProductSelect;
 
 export type CartProduct = Prisma.ProductGetPayload<{ select: typeof cartProductSelect }>;
@@ -110,7 +130,13 @@ export function unavailableProductReason(product: CartProduct): string | null {
     return null;
   }
 
-  return product.type === 'ACCOMMODATION'
-    ? 'افزودن اقامتگاه فعلاً ممکن نیست؛ تاریخ اقامت و موجودی در سامانه ثبت نمی‌شود.'
-    : 'افزودن تجربه فعلاً ممکن نیست؛ زمان‌بندی و ظرفیت در سامانه ثبت نمی‌شود.';
+  if (product.destinations.length === 0) return 'مقصد فعالی برای این محصول ثبت نشده است.';
+
+  if (product.type === 'ACCOMMODATION') {
+    return product.accommodation?.propertyName.trim() ? null : 'اطلاعات اقامتگاه کامل نیست.';
+  }
+  if (product.type === 'ACTIVITY') {
+    return product.activity?.activityType.trim() ? null : 'اطلاعات تجربه کامل نیست.';
+  }
+  return 'نوع این محصول برای ثبت سفارش پشتیبانی نمی‌شود.';
 }

@@ -21,18 +21,14 @@ export function cartEligibility(
     }
   }
 
-  return product.type === 'ACCOMMODATION'
-    ? {
-        supported: false,
-        reason: 'افزودن اقامتگاه فعلاً در دسترس نیست؛ تاریخ اقامت و موجودی ثبت نمی‌شود.',
-      }
-    : product.type === 'ACTIVITY'
-      ? {
-          supported: false,
-          reason: 'افزودن تجربه فعلاً در دسترس نیست؛ زمان‌بندی و ظرفیت ثبت نمی‌شود.',
-        }
-      : {
-          supported: false,
-          reason: 'این پرواز زمان رفت‌وبرگشت مشخص و معتبری ندارد.',
-        };
+  if (product.type === 'ACCOMMODATION' && product.accommodation?.propertyName.trim()) {
+    return { supported: true };
+  }
+  if (product.type === 'ACTIVITY' && product.activity?.activityType.trim()) {
+    return { supported: true };
+  }
+
+  return product.type === 'FLIGHT'
+    ? { supported: false, reason: 'این پرواز زمان رفت‌وبرگشت مشخص و معتبری ندارد.' }
+    : { supported: false, reason: 'اطلاعات محصول برای رزرو کامل نیست.' };
 }

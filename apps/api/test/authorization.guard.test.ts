@@ -7,7 +7,9 @@ import {
   RequirePermissions,
   RequireRoles,
 } from '../src/authorization/access-control.guard.js';
+import { BookingsController } from '../src/bookings/bookings.controller.js';
 import { AdminBookingsController } from '../src/bookings/admin-bookings.controller.js';
+import { CartController } from '../src/cart/cart.controller.js';
 import { CheckoutController } from '../src/checkout/checkout.controller.js';
 import { AdminOrdersController } from '../src/orders/admin-orders.controller.js';
 import { AdminDashboardController } from '../src/admin-dashboard/admin-dashboard.controller.js';
@@ -68,13 +70,36 @@ test('booking coordination endpoints require current bookings permissions', () =
   const list = AdminBookingsController.prototype.list;
   const transition = AdminBookingsController.prototype.transition;
 
-  assert.equal(guard.canActivate(contextFor(list, principal(['ADMIN'], ['bookings.read']))), true);
-  assert.equal(
-    guard.canActivate(contextFor(transition, principal(['ADMIN'], ['bookings.manage']))),
-    true,
-  );
+  for (const role of ['ADMIN', 'SUPER_ADMIN']) {
+    assert.equal(
+      guard.canActivate(
+        contextFor(list, principal([role], ['bookings.read']), AdminBookingsController),
+      ),
+      true,
+    );
+    assert.equal(
+      guard.canActivate(
+        contextFor(transition, principal([role], ['bookings.manage']), AdminBookingsController),
+      ),
+      true,
+    );
+  }
   assert.throws(
-    () => guard.canActivate(contextFor(transition, principal(['CUSTOMER'], []))),
+    () =>
+      guard.canActivate(
+        contextFor(list, principal(['CUSTOMER'], ['bookings.read']), AdminBookingsController),
+      ),
+    ForbiddenException,
+  );
+  assert.deepEqual(Reflect.getMetadata('authorization:roles', AdminBookingsController), [
+    'ADMIN',
+    'SUPER_ADMIN',
+  ]);
+  assert.throws(
+    () =>
+      guard.canActivate(
+        contextFor(transition, principal(['CUSTOMER'], []), AdminBookingsController),
+      ),
     ForbiddenException,
   );
   assert.throws(() => guard.canActivate(contextFor(transition)), UnauthorizedException);
@@ -92,12 +117,14 @@ test('order administration endpoints enforce distinct permissions', () => {
   ] as const;
 
   for (const [handler, permission] of permissions) {
-    assert.equal(
-      guard.canActivate(
-        contextFor(handler, principal(['ADMIN'], [permission]), AdminOrdersController),
-      ),
-      true,
-    );
+    for (const role of ['ADMIN', 'SUPER_ADMIN']) {
+      assert.equal(
+        guard.canActivate(
+          contextFor(handler, principal([role], [permission]), AdminOrdersController),
+        ),
+        true,
+      );
+    }
     assert.throws(
       () =>
         guard.canActivate(
@@ -127,6 +154,16 @@ test('dashboard overview requires the admin role and dashboard permission', () =
     ),
     true,
   );
+  assert.equal(
+    guard.canActivate(
+      contextFor(
+        overview,
+        principal(['SUPER_ADMIN'], ['dashboard.read']),
+        AdminDashboardController,
+      ),
+    ),
+    true,
+  );
   assert.throws(
     () =>
       guard.canActivate(
@@ -147,6 +184,17 @@ test('dashboard overview requires the admin role and dashboard permission', () =
   );
 });
 
-test('customer order endpoints require the authenticated customer role', () => {
-  assert.deepEqual(Reflect.getMetadata('authorization:roles', CheckoutController), ['CUSTOMER']);
+test('customer account endpoints allow all roles while management endpoints remain restricted', () => {
+  const accountRoles = ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'];
+  assert.deepEqual(Reflect.getMetadata('authorization:roles', CheckoutController), accountRoles);
+  assert.deepEqual(Reflect.getMetadata('authorization:roles', CartController), accountRoles);
+  assert.deepEqual(Reflect.getMetadata('authorization:roles', BookingsController), accountRoles);
+  assert.deepEqual(Reflect.getMetadata('authorization:roles', AdminOrdersController), [
+    'ADMIN',
+    'SUPER_ADMIN',
+  ]);
+  assert.deepEqual(Reflect.getMetadata('authorization:roles', AdminDashboardController), [
+    'ADMIN',
+    'SUPER_ADMIN',
+  ]);
 });

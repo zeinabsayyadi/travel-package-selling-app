@@ -17,6 +17,8 @@ import {
 import { formatMoney } from '@/lib/format/money';
 import { RemoteImage } from '@/components/ui/remote-image';
 import { customerBookingStatusLabel } from '@/lib/api/booking-client';
+import { PaymentAction } from '@/components/account/payment-action';
+import { initiateOrderPayment, safeZarinPalRedirectUrl } from '@/lib/api/payment-client';
 
 const typeNames = {
   TRIP_PACKAGE: 'بستهٔ سفر',
@@ -202,8 +204,10 @@ export function CartScreen() {
     }
     setCheckoutPending(true);
     setError('');
+    let createdOrder: CheckoutOrderView | null = null;
     try {
       const created = await placeOrder(attempt.items, attempt.idempotencyKey);
+      createdOrder = created;
       setLastCheckout(created);
       setOrdersPage(1);
       clearCheckoutAttempt();
@@ -217,11 +221,15 @@ export function CartScreen() {
       } catch {
         setError('سفارش ثبت شد، اما سبد خرید به‌روزرسانی نشد؛ صفحه را تازه‌سازی کنید.');
       }
+      const payment = await initiateOrderPayment(created.orderId);
+      window.location.assign(safeZarinPalRedirectUrl(payment.redirectUrl));
     } catch (checkoutError) {
       setError(
-        checkoutError instanceof Error
-          ? checkoutError.message
-          : 'ثبت سفارش انجام نشد. دوباره تلاش کنید.',
+        createdOrder
+          ? `سفارش ${createdOrder.orderReference} ثبت شد، اما پرداخت آغاز نشد. از پیوند پرداخت سفارش دوباره تلاش کنید. ${checkoutError instanceof Error ? checkoutError.message : ''}`
+          : checkoutError instanceof Error
+            ? checkoutError.message
+            : 'ثبت سفارش انجام نشد. دوباره تلاش کنید.',
       );
     } finally {
       setCheckoutPending(false);
@@ -259,8 +267,9 @@ export function CartScreen() {
             <p>
               شمارهٔ سفارش: <bdi dir="ltr">{lastCheckout.orderReference}</bdi>
             </p>
-            <p>پرداخت انجام نشده و رزروها هنوز تأیید نشده‌اند.</p>
+            <p>پرداخت تا زمان تأیید مستقیم درگاه انجام‌شده محسوب نمی‌شود.</p>
             <p>مبلغ سفارش: {formatMoney(lastCheckout.totalAmount, lastCheckout.currencyCode)}</p>
+            <PaymentAction orderId={lastCheckout.orderId} />
           </div>
         )}
         {hasPendingCheckout && (
@@ -344,6 +353,9 @@ export function CartScreen() {
                       جمع سفارش:
                       <strong>{formatMoney(order.totalAmount, order.currencyCode)}</strong>
                     </p>
+                    {order.status === 'PENDING' && order.paymentStatus !== 'SUCCEEDED' && (
+                      <PaymentAction orderId={order.orderId} />
+                    )}
                     {order.items.some((item) => item.bookings.length > 0) && (
                       <div className="checkout-bookings">
                         <h4>وضعیت رزرو خدمات</h4>

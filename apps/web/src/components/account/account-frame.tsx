@@ -6,12 +6,24 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ProtectedPage } from '@/components/account/protected-page';
 import { useCustomer } from '@/components/auth/customer-provider';
 
-const links = [
+const accountLinks = [
   { href: '/account', label: 'نمای کلی' },
   { href: '/account/orders', label: 'سفارش‌های من' },
   { href: '/account/bookings', label: 'وضعیت رزروها' },
+  { href: '/account/payments', label: 'پرداخت‌های من' },
   { href: '/account/profile', label: 'اطلاعات حساب' },
   { href: '/account/security', label: 'امنیت حساب' },
+];
+
+const managementLinks = [
+  { href: '/admin', label: 'نمای کلی مدیریت', permission: 'dashboard.read' },
+  { href: '/admin/orders', label: 'مدیریت سفارش‌ها', permission: 'orders.read' },
+  {
+    href: '/admin/orders/cancellations',
+    label: 'درخواست‌های لغو',
+    permission: 'orders.cancellations.read',
+  },
+  { href: '/admin/bookings', label: 'مدیریت رزروها', permission: 'bookings.read' },
 ];
 
 export function AccountFrame({ children }: { children: ReactNode }) {
@@ -38,15 +50,7 @@ export function AccountFrame({ children }: { children: ReactNode }) {
             <small>{user?.email || user?.phone}</small>
           </div>
           <nav>
-            {[
-              ...links,
-              ...(user?.roles.includes('ADMIN')
-                ? [
-                    { href: '/admin/orders', label: 'مدیریت سفارش‌ها' },
-                    { href: '/admin/bookings', label: 'مدیریت رزروها' },
-                  ]
-                : []),
-            ].map((link) => {
+            {[...accountLinks, ...(user ? managementLinks.filter(({ permission }) => user.permissions.includes(permission)) : [])].map((link) => {
               const isCurrent =
                 pathname === link.href ||
                 (link.href !== '/account' && pathname.startsWith(`${link.href}/`));

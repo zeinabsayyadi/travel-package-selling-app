@@ -557,17 +557,23 @@ model OrderItem {
 }
 
 model Payment {
-  id           String        @id @default(uuid()) @db.Uuid
-  orderId      String        @db.Uuid
-  amount       BigInt
-  currencyCode String        @db.Char(3)
-  status       PaymentStatus @default(PENDING)
-  provider     String        @db.VarChar(80)
-  providerRef  String?       @db.VarChar(200)
-  order        Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  id                   String        @id @default(uuid()) @db.Uuid
+  orderId              String        @db.Uuid
+  amount               BigInt
+  currencyCode         String        @db.Char(3)
+  status               PaymentStatus @default(PENDING)
+  provider             String        @db.VarChar(80)
+  providerRef          String?       @db.VarChar(200)
+  providerAuthority    String?       @db.VarChar(200)
+  providerAmount       BigInt?
+  providerCurrencyCode String?       @db.Char(3)
+  failureCode          String?       @db.VarChar(50)
+  order                Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
 
+  @@unique([provider, providerRef])
+  @@unique([provider, providerAuthority])
   @@index([orderId, createdAt])
   @@index([status, createdAt])
 }

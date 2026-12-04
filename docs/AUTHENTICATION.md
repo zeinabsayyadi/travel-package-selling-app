@@ -44,8 +44,13 @@ operations.
 
 The seed creates `CUSTOMER` and `ADMIN` roles. Customers receive only
 `products.read`; administrators receive the initial permission catalogue.
-No administrator user or default password is seeded. Public registration has
-no input for role or permission assignment.
+Administrative orders use separate `orders.read`,
+`orders.status.manage`, `orders.notes.manage`, `orders.cancellations.read`, and
+`orders.cancellations.decide` permissions. No administrator user or default
+password is seeded. Public registration has no input for role or permission
+assignment. Existing seeded environments must rerun the established
+authorization seed to provision new permission keys and grant them to the
+`ADMIN` role.
 
 ## Rate limits and browser settings
 

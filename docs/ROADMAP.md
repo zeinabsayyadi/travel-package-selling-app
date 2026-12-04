@@ -26,14 +26,25 @@
 - **Phase 6B — Transactional checkout:** customer-owned cart validation,
   database-authoritative pricing, immutable order-item snapshots, persisted
   idempotency, and order confirmation without payment or booking confirmation.
+- **Phase 6C — Booking lifecycle and supplier coordination:** supplier-specific
+  pending bookings from immutable order snapshots, partial fulfilment,
+  customer-safe status display, and audited manual staff transitions.
+- **Phase 6D — Customer order history and details:** authenticated paginated
+  order history, immutable snapshot details, separate payment and booking
+  progress, and customer-safe payment attempts.
+- **Phase 6E — Administrative order management:** permission-protected
+  operational search and details, explicit order-status transitions, private
+  staff notes and audit events, and reviewed customer cancellation requests.
 
 ## Remaining phases
 
-- **Later — Commerce workflows:** payment-provider integration, booking
-  fulfillment, customer order history, and administrative order management.
+- **Later — Commerce workflows:** payment-provider integration.
 - **Later — Supplier operations:** supplier self-service portal and related
   onboarding/workflow controls.
 
 Phase ordering and scope require product-owner approval before implementation.
-Checkout creates unpaid pending orders only; payment, booking fulfillment, and
-supplier integrations remain outside the completed Phase 6A/6B scope.
+Checkout creates unpaid pending orders and pending bookings only. Cancellation
+requests require an explicit staff decision; approval does not cancel supplier
+bookings, change payment/order status, or issue refunds. Payment processing,
+refunds, and external supplier integrations remain outside the completed
+Phase 6 scope.

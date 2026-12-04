@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import type { CartProduct } from '../src/cart/cart-product.js';
+import type { BookingService } from '../src/bookings/booking.service.js';
 import { CheckoutService, type CheckoutOrder } from '../src/checkout/checkout.service.js';
 import type { CreateCheckoutDto } from '../src/checkout/dto/create-checkout.dto.js';
 import type { PrismaService } from '../src/database/prisma.service.js';
@@ -34,6 +35,8 @@ interface FakeState {
   }>;
 }
 
+const bookingMaterializations: string[] = [];
+
 const productBase: CartProduct = {
   id: randomUUID(),
   title: 'بستهٔ آزمایشی',
@@ -46,7 +49,12 @@ const productBase: CartProduct = {
   sellingCurrencyCode: currency,
   supplierCostAmount: 12345n,
   supplierCostCurrency: 'USD',
-  provider: { status: 'ACTIVE', archivedAt: null },
+  provider: {
+    id: randomUUID(),
+    displayName: 'تأمین‌کنندهٔ آزمایشی',
+    status: 'ACTIVE',
+    archivedAt: null,
+  },
   images: [{ imageUrl: 'https://images.example.test/package.jpg', altText: 'تصویر سفر' }],
   destinations: [{ destination: { id: randomUUID(), name: 'یزد', slug: 'yazd' } }],
   travelPackage: {
@@ -89,6 +97,7 @@ function makeOrder(
     items: orderItems.map((orderItem) => ({
       id: randomUUID(),
       ...orderItem,
+      bookings: [],
     })) as CheckoutOrder['items'],
   };
 }
@@ -201,6 +210,11 @@ class FakePrisma {
         },
       },
       order: {
+        findUniqueOrThrow: async ({ where }: { where: { id: string } }) => {
+          const order = state.orders.find(({ id }) => id === where.id);
+          if (!order) throw new Error('order missing');
+          return order;
+        },
         create: async ({ data }: { data: unknown }) => {
           const input = data as {
             status: string;
@@ -233,7 +247,13 @@ class FakePrisma {
 }
 
 function serviceFor(fake: FakePrisma): CheckoutService {
-  return new CheckoutService(fake as unknown as PrismaService);
+  bookingMaterializations.length = 0;
+  const bookings = {
+    ensureBookingsForOrder: async (_transaction: unknown, orderId: string) => {
+      bookingMaterializations.push(orderId);
+    },
+  } as unknown as BookingService;
+  return new CheckoutService(fake as unknown as PrismaService, bookings);
 }
 
 async function rejectCheckout(
@@ -266,10 +286,15 @@ test('checkout creates a pending order using exact current prices and clears onl
   assert.equal(confirmation.orderReference, confirmation.orderId.toUpperCase());
   assert.deepEqual(fake.state.carts.get(userId)?.items, []);
   assert.equal(fake.state.orders.length, 1);
+  assert.deepEqual(bookingMaterializations, [fake.state.orders[0]?.id]);
   const savedItem = fake.state.orderItemWrites[0]!;
   const snapshot = JSON.parse(JSON.stringify(savedItem.productSnapshot)) as Record<string, unknown>;
   assert.equal(snapshot.title, productBase.title);
   assert.equal(snapshot.slug, productBase.slug);
+  assert.deepEqual(snapshot.provider, {
+    id: productBase.provider.id,
+    displayName: productBase.provider.displayName,
+  });
   assert.equal(savedItem.supplierCostAmount, 12345n);
   assert.equal(savedItem.supplierCostCurrencyCode, 'USD');
   assert.equal(JSON.stringify(snapshot).includes('supplierCost'), false);
@@ -401,6 +426,32 @@ test('concurrent retries with one idempotency key create only one order', async 
   assert.equal(first.orderId, second.orderId);
   assert.equal(fake.state.orders.length, 1);
   assert.equal(fake.state.requests.size, 1);
+});
+
+test('customer order list is scoped to the authenticated user and returns safe summaries', async () => {
+  const expectedOrder = { ...makeOrder(largePrice, []), payments: [], cancellationRequests: [] };
+  let where: unknown;
+  const database = {
+    order: {
+      findMany: async (input: { where: unknown }) => {
+        where = input.where;
+        return [expectedOrder];
+      },
+      count: async (input: { where: unknown }) => {
+        assert.deepEqual(input.where, { userId });
+        return 1;
+      },
+    },
+    $transaction: async (queries: Promise<unknown>[]) => Promise.all(queries),
+  } as unknown as PrismaService;
+  const service = new CheckoutService(database, {} as BookingService);
+
+  const result = await service.listCustomerOrders(userId, { page: 1, pageSize: 20 });
+  assert.deepEqual(where, { userId });
+  assert.equal(result.data[0]?.orderId, expectedOrder.id);
+  assert.equal(result.data[0]?.totalAmount, largePrice.toString());
+  assert.deepEqual(result.data[0]?.items, []);
+  assert.equal(result.pagination.total, 1);
 });
 
 test('a different customer cannot submit another customer’s cart item', async () => {

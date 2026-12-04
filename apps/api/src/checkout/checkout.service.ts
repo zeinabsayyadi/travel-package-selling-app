@@ -1,8 +1,17 @@
 import { createHash } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
+import type { OrderStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { BookingService } from '../bookings/booking.service.js';
+import { toPublicOrderProductSnapshot } from '../orders/product-snapshot.js';
 import { cartProductSelect, unavailableProductReason } from '../cart/cart-product.js';
+import { paginated, type PaginationQueryDto } from '../common/dto/pagination-query.dto.js';
 import type { CreateCheckoutDto } from './dto/create-checkout.dto.js';
 
 const maxBigInt = 9_223_372_036_854_775_807n;
@@ -23,21 +32,82 @@ const checkoutOrderSelect = {
       unitPriceAmount: true,
       currencyCode: true,
       lineTotalAmount: true,
+      bookings: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          status: true,
+          guestCount: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.OrderSelect;
+
+const customerOrderSelect = {
+  id: true,
+  status: true,
+  totalAmount: true,
+  currencyCode: true,
+  createdAt: true,
+  items: {
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true,
+      productType: true,
+      productTitleSnapshot: true,
+      productSnapshot: true,
+      quantity: true,
+      unitPriceAmount: true,
+      currencyCode: true,
+      lineTotalAmount: true,
+      bookings: {
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          status: true,
+          guestCount: true,
+          serviceSnapshot: true,
+        },
+      },
+    },
+  },
+  payments: {
+    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      status: true,
+      amount: true,
+      currencyCode: true,
+      createdAt: true,
+    },
+  },
+  cancellationRequests: {
+    orderBy: [{ requestedAt: 'desc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      status: true,
+      reason: true,
+      requestedAt: true,
+      decidedAt: true,
     },
   },
 } satisfies Prisma.OrderSelect;
 
 export type CheckoutOrder = Prisma.OrderGetPayload<{ select: typeof checkoutOrderSelect }>;
+type CustomerOrder = Prisma.OrderGetPayload<{ select: typeof customerOrderSelect }>;
 
 @Injectable()
 export class CheckoutService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly bookings: BookingService,
+  ) {}
 
   async createOrder(userId: string, idempotencyKey: string | undefined, input: CreateCheckoutDto) {
     if (!idempotencyKey || !/^[\x21-\x7e]{8,128}$/.test(idempotencyKey)) {
       throw new BadRequestException('یک کلید معتبر Idempotency-Key برای ثبت سفارش لازم است.');
     }
-
     const requestHash = this.hashRequest(input);
     try {
       const order = await this.prisma.$transaction(async (transaction) => {
@@ -54,7 +124,7 @@ export class CheckoutService {
 
         const previous = await transaction.checkoutRequest.findUnique({
           where: { userId_idempotencyKey: { userId, idempotencyKey } },
-          include: { order: { select: checkoutOrderSelect } },
+          select: { requestHash: true, order: { select: { id: true } } },
         });
         if (previous) {
           if (previous.requestHash !== requestHash) {
@@ -62,7 +132,11 @@ export class CheckoutService {
               'این کلید ثبت سفارش قبلاً برای انتخاب دیگری استفاده شده است.',
             );
           }
-          return previous.order;
+          await this.bookings.ensureBookingsForOrder(transaction, previous.order.id);
+          return transaction.order.findUniqueOrThrow({
+            where: { id: previous.order.id },
+            select: checkoutOrderSelect,
+          });
         }
 
         const cartItems = await transaction.cartItem.findMany({
@@ -157,12 +231,17 @@ export class CheckoutService {
           },
         });
 
+        await this.bookings.ensureBookingsForOrder(transaction, createdOrder.id);
+
         const removed = await transaction.cartItem.deleteMany({ where: { cartId: cart.id } });
         if (removed.count !== cartItems.length) {
           throw new ConflictException('سبد خرید هم‌زمان تغییر کرد؛ لطفاً آن را تازه‌سازی کنید.');
         }
 
-        return createdOrder;
+        return transaction.order.findUniqueOrThrow({
+          where: { id: createdOrder.id },
+          select: checkoutOrderSelect,
+        });
       });
 
       return this.toResponse(order);
@@ -183,6 +262,47 @@ export class CheckoutService {
       }
       throw error;
     }
+  }
+
+  async listCustomerOrders(userId: string, query: PaginationQueryDto & { status?: OrderStatus }) {
+    const where: Prisma.OrderWhereInput = {
+      userId,
+      ...(query.status ? { status: query.status } : {}),
+    };
+    const [orders, total] = await this.prisma.$transaction([
+      this.prisma.order.findMany({
+        where,
+        select: customerOrderSelect,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    return paginated(
+      orders.map((order) => this.toCustomerResponse(order)),
+      total,
+      query.page,
+      query.pageSize,
+    );
+  }
+
+  async getCustomerOrder(userId: string, orderReference: string) {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        orderReference,
+      )
+    ) {
+      throw new NotFoundException('سفارش پیدا نشد.');
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderReference.toLowerCase(), userId },
+      select: customerOrderSelect,
+    });
+    if (!order) throw new NotFoundException('سفارش پیدا نشد.');
+    return this.toCustomerResponse(order);
   }
 
   private hashRequest(input: CreateCheckoutDto): string {
@@ -229,6 +349,10 @@ export class CheckoutService {
       title: product.title,
       slug: product.slug,
       description: product.description,
+      provider: {
+        id: product.provider.id,
+        displayName: product.provider.displayName,
+      },
       images: product.images.map(({ imageUrl, altText }) => ({ imageUrl, altText })),
       destinations: destinations.map(({ id, name, slug }) => ({ id, name, slug })),
       tripPackage:
@@ -251,6 +375,12 @@ export class CheckoutService {
                 isIncluded: component.isIncluded,
                 sellingAmount: component.sellingAmount.toString(10),
                 sellingCurrencyCode: component.sellingCurrencyCode.trim(),
+                provider: component.provider
+                  ? {
+                      id: component.provider.id,
+                      displayName: component.provider.displayName,
+                    }
+                  : null,
               })),
             }
           : null,
@@ -288,6 +418,99 @@ export class CheckoutService {
         currencyCode: item.currencyCode.trim(),
         lineTotalAmount: item.lineTotalAmount.toString(10),
       })),
+      bookings: order.items.flatMap((item) =>
+        item.bookings.map((booking) => ({
+          id: booking.id,
+          status:
+            booking.status === 'REJECTED' || booking.status === 'FAILED'
+              ? 'UNAVAILABLE'
+              : booking.status === 'COMPLETED'
+                ? 'CONFIRMED'
+                : booking.status,
+          productTitle: item.productTitleSnapshot,
+          participantCount: booking.guestCount,
+        })),
+      ),
     };
+  }
+
+  private toCustomerResponse(order: CustomerOrder) {
+    const bookings = order.items.flatMap((item) =>
+      item.bookings.map((booking) => this.bookings.toCustomerStatus(booking.status)),
+    );
+    const distinctBookingStatuses = [...new Set(bookings)];
+    const bookingProgress =
+      distinctBookingStatuses.length === 0
+        ? 'NONE'
+        : distinctBookingStatuses.length === 1
+          ? distinctBookingStatuses[0]
+          : 'MIXED';
+
+    return {
+      orderId: order.id,
+      orderReference: order.id.toUpperCase(),
+      status: order.status,
+      createdAt: order.createdAt,
+      totalAmount: order.totalAmount.toString(10),
+      currencyCode: order.currencyCode.trim(),
+      paymentStatus: order.payments[0]?.status ?? null,
+      bookingProgress,
+      payments: order.payments.map((payment) => ({
+        id: payment.id,
+        status: payment.status,
+        amount: payment.amount.toString(10),
+        currencyCode: payment.currencyCode.trim(),
+        createdAt: payment.createdAt,
+      })),
+      cancellationRequests: order.cancellationRequests.map((request) => ({
+        id: request.id,
+        status: request.status,
+        reason: request.reason,
+        requestedAt: request.requestedAt,
+        decidedAt: request.decidedAt,
+      })),
+      items: order.items.map((item) => ({
+        id: item.id,
+        type: item.productType,
+        title: item.productTitleSnapshot,
+        quantity: item.quantity,
+        unitPriceAmount: item.unitPriceAmount.toString(10),
+        currencyCode: item.currencyCode.trim(),
+        lineTotalAmount: item.lineTotalAmount.toString(10),
+        productSnapshot: toPublicOrderProductSnapshot(item.productSnapshot),
+        bookings: item.bookings.map((booking, index) => ({
+          id: booking.id,
+          groupNumber: index + 1,
+          status: this.bookings.toCustomerStatus(booking.status),
+          participantCount: booking.guestCount,
+          serviceLabels: this.bookingServiceLabels(booking.serviceSnapshot),
+        })),
+      })),
+    };
+  }
+
+  private bookingServiceLabels(snapshot: Prisma.JsonValue | null): string[] {
+    const service = this.asRecord(snapshot);
+    const components = this.asRecordArray(service?.components);
+    return components
+      .map((component) => component.title)
+      .filter((title): title is string => typeof title === 'string');
+  }
+
+  private snapshotArray(value: unknown): unknown[] {
+    return Array.isArray(value) ? value : [];
+  }
+
+  private asRecord(value: unknown): Record<string, unknown> | null {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  }
+
+  private asRecordArray(value: unknown): Array<Record<string, unknown>> {
+    return this.snapshotArray(value).flatMap((item) => {
+      const record = this.asRecord(item);
+      return record ? [record] : [];
+    });
   }
 }

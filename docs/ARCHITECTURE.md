@@ -20,8 +20,12 @@ interceptor encodes JavaScript `bigint` values as JSON decimal strings.
 - `cart` owns the authenticated customer's persistent cart and derives current
   public prices from product records.
 - `checkout` validates the authenticated customer's reviewed cart, creates
-  immutable order-item snapshots transactionally, and stores customer-scoped
-  idempotency records. It does not process payments or confirm bookings.
+  immutable order-item snapshots and supported supplier bookings
+  transactionally, and stores customer-scoped idempotency records. It does not
+  process payments or confirm bookings.
+- `bookings` provides customer-safe progress reads and permission-protected
+  manual supplier coordination, with row-locked state transitions and an
+  actor-attributed audit trail.
 - `destinations` manages the public destination directory and administrative
   hierarchy and image metadata.
 - `suppliers` manages supplier records for staff; there is no supplier portal.
@@ -51,8 +55,9 @@ adapter boundary.
 ## Current boundaries
 
 The API supports catalog administration, public browsing, customer accounts,
-persistent carts, and transactional order creation. The Next.js storefront
-consumes these endpoints. Payment processing, booking fulfillment, order
-history, administrative order workflows, and supplier self-service remain
-unimplemented. Existing booking and payment tables remain persistence
-foundations and are not exposed as business workflows.
+persistent carts, transactional order creation, and manual booking
+coordination. The Next.js storefront consumes these endpoints. Payment
+processing, administrative order management, and supplier self-service remain
+unimplemented. Customer order reads use the authenticated user scope and
+immutable purchase snapshots; payment attempts and per-item bookings remain
+separate status domains.

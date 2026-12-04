@@ -61,3 +61,18 @@ test('published cards and all four product detail types render real API content'
   const draft = await page('/products/phase41-draft-desert-walk');
   assert.equal(draft.response.status, 404);
 });
+
+test('administrative order routes require a customer session before rendering private content', async () => {
+  const paths = [
+    '/admin/orders',
+    '/admin/orders/cancellations',
+    '/admin/orders/00000000-0000-4000-8000-000000000001',
+  ];
+
+  for (const path of paths) {
+    const { response, html } = await page(path);
+    assert.equal(response.status, 200, path);
+    assert.match(html, /در حال بررسی حساب کاربری/);
+    assert.doesNotMatch(html, /اطلاعات مشتری|یادداشت‌های داخلی|دلیل تصمیم/);
+  }
+});

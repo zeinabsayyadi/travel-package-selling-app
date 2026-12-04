@@ -237,6 +237,13 @@ after(async () => {
 test('cart enforces ownership, publication, supported configuration, and exact current prices', async () => {
   const unauthenticated = await request('GET', '/api/v1/cart');
   assert.equal(unauthenticated.status, 401);
+  const unauthenticatedOrders = await request('GET', '/api/v1/checkout/orders/me');
+  assert.equal(unauthenticatedOrders.status, 401);
+  const unauthenticatedOrderDetails = await request(
+    'GET',
+    '/api/v1/checkout/orders/00000000-0000-4000-8000-000000000000',
+  );
+  assert.equal(unauthenticatedOrderDetails.status, 401);
   const customerToken = await register('customer');
   const otherCustomerToken = await register('other');
 

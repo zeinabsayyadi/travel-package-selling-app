@@ -7,8 +7,16 @@ import { useCustomer } from '@/components/auth/customer-provider';
 import { ProtectedPage } from '@/components/account/protected-page';
 import type { CartView } from '@/lib/api/cart-client';
 import type { CheckoutOrderView } from '@/lib/api/cart-client';
+import {
+  customerOrderBookingProgressLabel,
+  customerOrderStatusLabels,
+  customerPaymentStatusLabel,
+  listCustomerOrders,
+  type CustomerOrdersView,
+} from '@/lib/api/order-client';
 import { formatMoney } from '@/lib/format/money';
 import { RemoteImage } from '@/components/ui/remote-image';
+import { customerBookingStatusLabel } from '@/lib/api/booking-client';
 
 const typeNames = {
   TRIP_PACKAGE: 'بستهٔ سفر',
@@ -18,6 +26,10 @@ const typeNames = {
 } as const;
 
 const pendingCheckoutStorageKey = 'travel-platform.pending-checkout';
+const orderDateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
 interface PendingCheckoutAttempt {
   userId: string;
@@ -30,10 +42,14 @@ export function CartScreen() {
     useCustomer();
   const [cart, setCart] = useState<CartView | null>(null);
   const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState<CustomerOrdersView | null>(null);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
+  const [lastCheckout, setLastCheckout] = useState<CheckoutOrderView | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [checkoutPending, setCheckoutPending] = useState(false);
-  const [order, setOrder] = useState<CheckoutOrderView | null>(null);
   const [hasPendingCheckout, setHasPendingCheckout] = useState(false);
   const checkoutAttempt = useRef<PendingCheckoutAttempt | null>(null);
 
@@ -48,9 +64,27 @@ export function CartScreen() {
     }
   }, [refreshCart]);
 
+  const loadOrders = useCallback(async () => {
+    setOrdersError('');
+    setOrdersLoading(true);
+    try {
+      setOrders(await listCustomerOrders({ page: ordersPage }));
+    } catch (loadError) {
+      setOrdersError(
+        loadError instanceof Error ? loadError.message : 'سفارش‌های ثبت‌شده دریافت نشدند.',
+      );
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [ordersPage]);
+
   useEffect(() => {
     if (status === 'authenticated') void load();
   }, [load, status]);
+
+  useEffect(() => {
+    if (status === 'authenticated') void loadOrders();
+  }, [loadOrders, status]);
 
   useEffect(() => {
     if (status !== 'authenticated' || !user) return;
@@ -170,11 +204,19 @@ export function CartScreen() {
     setError('');
     try {
       const created = await placeOrder(attempt.items, attempt.idempotencyKey);
-      setOrder(created);
-      setCart((current) =>
-        current ? { ...current, items: [], itemCount: 0, subtotals: [] } : current,
-      );
+      setLastCheckout(created);
+      setOrdersPage(1);
       clearCheckoutAttempt();
+      try {
+        setOrders(await listCustomerOrders({ page: 1 }));
+      } catch {
+        setOrdersError('سفارش ثبت شد، اما فهرست سفارش‌ها به‌روزرسانی نشد.');
+      }
+      try {
+        setCart(await refreshCart());
+      } catch {
+        setError('سفارش ثبت شد، اما سبد خرید به‌روزرسانی نشد؛ صفحه را تازه‌سازی کنید.');
+      }
     } catch (checkoutError) {
       setError(
         checkoutError instanceof Error
@@ -211,20 +253,17 @@ export function CartScreen() {
             {error}
           </p>
         )}
-        {order && (
+        {lastCheckout && (
           <div className="form-success checkout-confirmation" role="status">
             <h2>سفارش شما ثبت شد</h2>
             <p>
-              شمارهٔ سفارش: <bdi dir="ltr">{order.orderReference}</bdi>
+              شمارهٔ سفارش: <bdi dir="ltr">{lastCheckout.orderReference}</bdi>
             </p>
-            <p>وضعیت سفارش: در انتظار بررسی — پرداخت انجام نشده و رزرو هنوز تأیید نشده است.</p>
-            <p>مبلغ سفارش: {formatMoney(order.totalAmount, order.currencyCode)}</p>
-            <Link className="button button-primary" href="/products">
-              بازگشت به سفرها
-            </Link>
+            <p>پرداخت انجام نشده و رزروها هنوز تأیید نشده‌اند.</p>
+            <p>مبلغ سفارش: {formatMoney(lastCheckout.totalAmount, lastCheckout.currencyCode)}</p>
           </div>
         )}
-        {hasPendingCheckout && !order && (
+        {hasPendingCheckout && (
           <div className="feedback-card checkout-retry" role="status">
             <p>
               نتیجهٔ تلاش پیشین برای ثبت سفارش نامشخص است. برای دریافت همان نتیجه، بررسی را دوباره
@@ -240,6 +279,117 @@ export function CartScreen() {
             </button>
           </div>
         )}
+        <section className="cart-orders" aria-labelledby="cart-orders-title">
+          <div className="cart-orders-heading">
+            <div>
+              <p className="eyebrow">پیگیری خرید</p>
+              <h2 id="cart-orders-title">سفارش‌های اخیر</h2>
+            </div>
+            <Link href="/account/bookings">وضعیت رزروها</Link>
+          </div>
+          {ordersError && (
+            <div className="booking-load-error">
+              <p className="form-error" role="alert">
+                {ordersError}
+              </p>
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => void loadOrders()}
+              >
+                تلاش دوباره
+              </button>
+            </div>
+          )}
+          {ordersLoading ? (
+            <p className="account-loading" role="status">
+              در حال دریافت سفارش‌ها…
+            </p>
+          ) : orders?.data.length ? (
+            <>
+              <div className="cart-order-list">
+                {orders.data.map((order) => (
+                  <article className="cart-order-card" key={order.orderId}>
+                    <header>
+                      <div>
+                        <h3>
+                          <Link
+                            href={`/account/orders/${encodeURIComponent(order.orderReference)}`}
+                          >
+                            سفارش <bdi dir="ltr">{order.orderReference}</bdi>
+                          </Link>
+                        </h3>
+                        <p>{orderDateFormatter.format(new Date(order.createdAt))}</p>
+                      </div>
+                      <strong>{customerOrderStatusLabels[order.status]}</strong>
+                    </header>
+                    <p className="cart-order-state">
+                      پرداخت: {customerPaymentStatusLabel(order.paymentStatus)} · رزرو:{' '}
+                      {customerOrderBookingProgressLabel(order.bookingProgress)}
+                    </p>
+                    <ul>
+                      {order.items.map((item) => (
+                        <li key={item.id}>
+                          <span>
+                            {item.title} · {new Intl.NumberFormat('fa-IR').format(item.quantity)}{' '}
+                            نفر
+                          </span>
+                          <bdi dir="auto">
+                            {formatMoney(item.lineTotalAmount, item.currencyCode)}
+                          </bdi>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="cart-order-total">
+                      جمع سفارش:
+                      <strong>{formatMoney(order.totalAmount, order.currencyCode)}</strong>
+                    </p>
+                    {order.items.some((item) => item.bookings.length > 0) && (
+                      <div className="checkout-bookings">
+                        <h4>وضعیت رزرو خدمات</h4>
+                        {order.items.flatMap((item) =>
+                          item.bookings.map((booking) => (
+                            <p key={booking.id}>
+                              {item.title}، بخش{' '}
+                              {new Intl.NumberFormat('fa-IR').format(booking.groupNumber)}:{' '}
+                              {customerBookingStatusLabel(booking.status)}
+                            </p>
+                          )),
+                        )}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+              {orders.pagination.pageCount > 1 && (
+                <nav className="booking-pagination" aria-label="صفحه‌های سفارش‌ها">
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    disabled={ordersPage <= 1}
+                    onClick={() => setOrdersPage((current) => current - 1)}
+                  >
+                    قبلی
+                  </button>
+                  <span>
+                    صفحهٔ {new Intl.NumberFormat('fa-IR').format(ordersPage)} از{' '}
+                    {new Intl.NumberFormat('fa-IR').format(orders.pagination.pageCount)}
+                  </span>
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    disabled={ordersPage >= orders.pagination.pageCount}
+                    onClick={() => setOrdersPage((current) => current + 1)}
+                  >
+                    بعدی
+                  </button>
+                </nav>
+              )}
+            </>
+          ) : (
+            <p className="cart-orders-empty">هنوز سفارشی ثبت نکرده‌اید.</p>
+          )}
+        </section>
         {loading ? (
           <p className="account-loading" role="status">
             در حال دریافت سبد خرید…

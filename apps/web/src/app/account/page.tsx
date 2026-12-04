@@ -11,20 +11,41 @@ export default function AccountPage() {
     <>
       <SiteHeader />
       <main className="page-main container account-main">
-        <div className="breadcrumb"><Link href="/">خانه</Link><span aria-hidden="true">/</span><span>حساب کاربری</span></div>
+        <div className="breadcrumb">
+          <Link href="/">خانه</Link>
+          <span aria-hidden="true">/</span>
+          <span>حساب کاربری</span>
+        </div>
         <AccountFrame>
           <section className="account-panel">
             <p className="eyebrow">خوش آمدید</p>
             <h1>حساب کاربری شما</h1>
             <p>اطلاعات تماس و تنظیمات امنیتی حساب خود را مدیریت کنید.</p>
             <div className="account-shortcuts">
-              <Link className="button button-secondary" href="/account/profile">ویرایش اطلاعات</Link>
-              <Link className="button button-secondary" href="/account/security">تنظیمات امنیتی</Link>
+              <Link className="button button-secondary" href="/account/orders">
+                سفارش‌های من
+              </Link>
+              <Link className="button button-secondary" href="/account/profile">
+                ویرایش اطلاعات
+              </Link>
+              <Link className="button button-secondary" href="/account/security">
+                تنظیمات امنیتی
+              </Link>
             </div>
           </section>
           <section className="account-panel account-orders-note">
-            <h2>سوابق خرید</h2>
-            <p>سوابق خرید پس از راه‌اندازی فرایند رزرو در دسترس خواهد بود.</p>
+            <h2>سفارش‌های من</h2>
+            <p>مبلغ، وضعیت پرداخت و روند رزرو هر سفارش را جداگانه پیگیری کنید.</p>
+            <Link className="button button-secondary" href="/account/orders">
+              مشاهدهٔ سفارش‌ها
+            </Link>
+          </section>
+          <section className="account-panel account-orders-note">
+            <h2>پیگیری رزروها</h2>
+            <p>وضعیت هماهنگی خدمات ثبت‌شده را جداگانه ببینید.</p>
+            <Link className="button button-secondary" href="/account/bookings">
+              مشاهدهٔ وضعیت رزروها
+            </Link>
           </section>
         </AccountFrame>
       </main>

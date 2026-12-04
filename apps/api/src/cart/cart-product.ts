@@ -12,7 +12,14 @@ export const cartProductSelect = {
   sellingCurrencyCode: true,
   supplierCostAmount: true,
   supplierCostCurrency: true,
-  provider: { select: { status: true, archivedAt: true } },
+  provider: {
+    select: {
+      id: true,
+      displayName: true,
+      status: true,
+      archivedAt: true,
+    },
+  },
   images: {
     orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }],
     take: 1,
@@ -49,6 +56,8 @@ export const cartProductSelect = {
           isIncluded: true,
           sellingAmount: true,
           sellingCurrencyCode: true,
+          providerId: true,
+          provider: { select: { id: true, displayName: true } },
         },
       },
     },

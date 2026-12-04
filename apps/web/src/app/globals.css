@@ -2695,6 +2695,725 @@ select:focus-visible {
   color: var(--ink-muted);
 }
 
+.booking-customer-list,
+.booking-admin-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.booking-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-block: 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.booking-load-error {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.order-status-filter {
+  display: grid;
+  width: min(100%, 300px);
+  gap: 6px;
+  margin-top: 20px;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.order-status-filter select {
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.order-history-list {
+  display: grid;
+  gap: 13px;
+  margin-top: 20px;
+}
+.order-history-card {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 23px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.order-history-card > header,
+.order-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.order-history-card .eyebrow {
+  margin: 0;
+  font-size: 9px;
+}
+.order-history-card h2 {
+  margin: 2px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.order-history-card time,
+.order-detail-heading time {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.order-state {
+  padding: 4px 9px;
+  background: var(--forest-soft);
+  color: var(--forest-deep);
+  font-size: 10px;
+}
+.order-history-card dl,
+.order-item-prices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.order-history-card dl > div,
+.order-item-prices > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.order-history-card dt,
+.order-item-prices dt {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.order-history-card dd,
+.order-item-prices dd {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.order-history-card > a {
+  width: fit-content;
+}
+.order-detail {
+  display: grid;
+  gap: 22px;
+}
+.order-detail-heading {
+  align-items: center;
+}
+.order-detail-heading h1 {
+  margin: 3px 0;
+  color: var(--forest-deep);
+  font-size: clamp(21px, 4vw, 30px);
+  overflow-wrap: anywhere;
+}
+.order-progress-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-warm);
+}
+.order-progress-panel > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.order-progress-panel span {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.order-progress-panel strong {
+  color: var(--forest-deep);
+  font-size: 12px;
+}
+.order-detail-items,
+.order-payment-history {
+  display: grid;
+  gap: 14px;
+}
+.order-detail-items > h2,
+.order-payment-history > h2 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 18px;
+}
+.order-detail-item {
+  display: grid;
+  gap: 15px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.order-item-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.order-item-image {
+  position: relative;
+  width: 120px;
+  height: 95px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: var(--surface-warm);
+}
+.order-item-image > .image-fallback {
+  position: absolute;
+  inset: 0;
+}
+.order-item-heading h3 {
+  margin: 3px 0;
+  color: var(--forest-deep);
+  font-size: 15px;
+}
+.order-item-heading p,
+.order-snapshot-details p,
+.order-item-booking p {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.order-item-bookings {
+  display: grid;
+  gap: 8px;
+}
+.order-item-bookings h4 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 12px;
+}
+.order-item-booking {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 8px;
+  border-top: 1px solid var(--border);
+}
+.order-item-booking > p:first-child {
+  margin-inline-end: auto;
+}
+.order-item-booking .booking-status {
+  white-space: nowrap;
+}
+.order-payment-history ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.order-payment-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.order-payment-history > p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.order-grand-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.order-grand-total strong {
+  color: var(--forest-deep);
+}
+
+.order-cancellation-panel,
+.admin-order-customer,
+.admin-order-items,
+.admin-order-payments,
+.admin-order-bookings,
+.admin-order-cancellations,
+.admin-order-actions,
+.admin-order-notes,
+.admin-order-history {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 23px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.order-cancellation-panel > h2,
+.admin-order-customer > h2,
+.admin-order-items > h2,
+.admin-order-payments > h2,
+.admin-order-bookings h2,
+.admin-order-cancellations h2,
+.admin-order-actions > h2,
+.admin-order-notes > h2,
+.admin-order-history > h2 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 16px;
+}
+.order-cancellation-panel > p,
+.admin-order-payments > p,
+.admin-order-bookings > p,
+.admin-order-cancellations > p,
+.admin-order-cancellations > small,
+.admin-order-actions > p,
+.admin-order-notes > p,
+.admin-order-history > p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.9;
+}
+.order-cancellation-request,
+.admin-cancellation-reason,
+.admin-order-notes article {
+  padding: 12px;
+  border-inline-start: 3px solid var(--terracotta);
+  background: var(--surface-warm);
+}
+.order-cancellation-request strong,
+.order-cancellation-request time,
+.order-cancellation-request p,
+.admin-cancellation-reason h3,
+.admin-cancellation-reason p,
+.admin-order-notes article p,
+.admin-order-notes article small {
+  display: block;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.9;
+}
+.order-cancellation-request strong,
+.admin-cancellation-reason h3 {
+  color: var(--forest-deep);
+}
+.order-cancellation-form,
+.admin-order-notes form,
+.admin-order-actions label {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.order-cancellation-form textarea,
+.admin-order-notes textarea,
+.admin-order-actions textarea,
+.admin-cancellation-decision textarea {
+  width: min(100%, 620px);
+  min-height: 82px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: #fffefa;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.admin-order-detail {
+  display: grid;
+  gap: 20px;
+}
+.admin-order-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.admin-order-breadcrumbs a,
+.admin-order-bookings a,
+.admin-order-cancellations a {
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 700;
+}
+.admin-order-detail-heading,
+.admin-orders-heading,
+.admin-order-bookings > header,
+.admin-order-cancellations > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+.admin-order-detail-heading h1,
+.admin-orders-heading h1,
+.admin-cancellations h1 {
+  margin: 4px 0;
+  color: var(--forest-deep);
+  font-size: clamp(22px, 4vw, 32px);
+  overflow-wrap: anywhere;
+}
+.admin-order-detail-heading time,
+.admin-order-card time {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.admin-order-customer dl,
+.admin-order-item dl,
+.admin-order-card dl,
+.admin-cancellation-card dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.admin-order-customer dl > div,
+.admin-order-item dl > div,
+.admin-order-card dl > div,
+.admin-cancellation-card dl > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.admin-order-customer dt,
+.admin-order-item dt,
+.admin-order-card dt,
+.admin-cancellation-card dt {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.admin-order-customer dd,
+.admin-order-item dd,
+.admin-order-card dd,
+.admin-cancellation-card dd {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.admin-order-items,
+.admin-order-bookings,
+.admin-order-cancellations {
+  gap: 14px;
+}
+.admin-order-item,
+.admin-order-booking,
+.admin-order-card,
+.admin-cancellation-card {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  padding: clamp(14px, 3vw, 21px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.admin-order-item > header,
+.admin-order-card > header,
+.admin-cancellation-card > header,
+.admin-order-booking > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 13px;
+}
+.admin-order-item h3,
+.admin-order-card h2,
+.admin-cancellation-card h2,
+.admin-order-booking h3 {
+  margin: 4px 0;
+  color: var(--forest-deep);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.admin-order-item > p,
+.admin-order-snapshot,
+.admin-order-booking p,
+.admin-cancellation-card p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.admin-order-payments ul,
+.admin-order-history ol,
+.admin-order-booking-events {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.admin-order-payments li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.admin-orders-heading > div > p:last-child,
+.admin-cancellations > p {
+  max-width: 680px;
+  margin: 5px 0 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.9;
+}
+.admin-orders-heading nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-order-filters,
+.admin-cancellation-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  align-items: end;
+  gap: 11px;
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  background: var(--surface-warm);
+}
+.admin-order-filters label,
+.admin-cancellation-filters label,
+.admin-cancellation-decision label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.admin-order-filters input,
+.admin-order-filters select,
+.admin-cancellation-filters input,
+.admin-cancellation-filters select,
+.admin-cancellation-decision textarea {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.admin-order-search {
+  grid-column: span 2;
+}
+.admin-order-sort-note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.admin-order-list,
+.admin-cancellation-list {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+.admin-order-card > a {
+  width: fit-content;
+}
+.admin-order-booking-events {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.admin-order-notes article small,
+.admin-cancellation-reason small,
+.admin-cancellation-final-state {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.admin-cancellation-filters label:nth-child(2) {
+  grid-column: span 2;
+}
+.admin-cancellation-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 9px;
+}
+.admin-cancellation-decision label {
+  flex: 1 1 100%;
+}
+.admin-cancellation-decision textarea {
+  width: 100%;
+}
+.admin-cancellation-final-state {
+  margin: 0;
+}
+
+.booking-customer-card,
+.booking-admin-card {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 23px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.booking-customer-card,
+.booking-admin-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.booking-customer-card h2,
+.booking-admin-card h2 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 15px;
+}
+
+.booking-customer-card p,
+.booking-admin-card p {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.booking-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid #c8d8ca;
+  background: #edf4ee;
+  color: var(--forest-deep);
+  font-size: 11px;
+}
+
+.booking-status-REJECTED,
+.booking-status-FAILED,
+.booking-status-UNAVAILABLE {
+  border-color: #e4c4bb;
+  background: #f8ece9;
+  color: var(--danger);
+}
+
+.booking-status-CANCELLED {
+  border-color: #d7d4ce;
+  background: #f0eee9;
+  color: var(--ink-muted);
+}
+
+.booking-admin-card {
+  display: grid;
+  gap: 17px;
+}
+
+.booking-admin-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 18px;
+}
+
+.booking-admin-facts p {
+  margin: 0;
+}
+
+.booking-assignment,
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 9px;
+}
+
+.booking-assignment label,
+.booking-filter,
+.booking-note-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.booking-assignment select,
+.booking-filter select,
+.booking-note-form textarea {
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.booking-filter {
+  max-width: 340px;
+  margin-top: 18px;
+}
+
+.booking-note-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.booking-note-form textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.booking-audit {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.booking-audit summary {
+  color: var(--forest);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.booking-audit ol {
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 22px;
+}
+
+.checkout-bookings {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin-block: 8px;
+  padding: 12px;
+  border-inline-start: 3px solid var(--forest);
+  background: var(--surface);
+}
+
+.checkout-bookings h3,
+.checkout-bookings p {
+  margin: 0;
+}
+
+.checkout-bookings h3 {
+  color: var(--forest-deep);
+  font-size: 13px;
+}
+
+.checkout-bookings a {
+  width: fit-content;
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .cart-page-heading {
   display: flex;
   align-items: end;
@@ -2753,10 +3472,15 @@ select:focus-visible {
   border-color: #e7c9c1;
 }
 .cart-item-image {
+  position: relative;
   display: block;
-  min-height: 140px;
+  height: 140px;
   overflow: hidden;
   background: var(--surface-warm);
+}
+.cart-item-image > .image-fallback {
+  position: absolute;
+  inset: 0;
 }
 .cart-item-image img {
   width: 100%;
@@ -2890,6 +3614,102 @@ select:focus-visible {
 .checkout-confirmation p {
   margin: 0;
 }
+.cart-orders {
+  display: grid;
+  gap: 14px;
+  margin-top: 38px;
+}
+.cart-orders-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.cart-orders-heading h2 {
+  margin: 4px 0 0;
+  color: var(--forest-deep);
+  font-size: 21px;
+}
+.cart-orders-heading > a {
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cart-order-list {
+  display: grid;
+  gap: 12px;
+}
+.cart-order-card {
+  padding: clamp(16px, 3vw, 23px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.cart-order-card > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.cart-order-card h3,
+.cart-order-card header p,
+.cart-order-card ul,
+.cart-order-total {
+  margin: 0;
+}
+.cart-order-card h3 {
+  color: var(--forest-deep);
+  font-size: 14px;
+}
+.cart-order-card header p {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+.cart-order-card header > strong {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  background: var(--forest-soft);
+  color: var(--forest);
+  font-size: 10px;
+}
+.cart-order-card ul {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  list-style: none;
+}
+.cart-order-card li,
+.cart-order-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+.cart-order-total {
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+}
+.cart-order-total strong {
+  color: var(--forest-deep);
+}
+.cart-order-card .checkout-bookings {
+  margin-top: 12px;
+}
+.cart-order-card .checkout-bookings h4 {
+  margin: 0;
+  color: var(--forest-deep);
+  font-size: 11px;
+}
+.cart-orders-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 12px;
+}
 .feedback-card.cart-empty {
   display: grid;
   justify-items: start;
@@ -2918,7 +3738,7 @@ select:focus-visible {
     grid-template-columns: 115px minmax(0, 1fr);
   }
   .cart-item-image {
-    min-height: 120px;
+    height: 120px;
   }
 }
 
@@ -2949,6 +3769,45 @@ select:focus-visible {
   .cart-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  .booking-customer-card,
+  .booking-admin-card > header {
+    flex-direction: column;
+  }
+  .booking-admin-facts,
+  .booking-note-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .order-history-card > header,
+  .order-detail-heading,
+  .admin-order-detail-heading,
+  .admin-orders-heading,
+  .admin-order-bookings > header,
+  .admin-order-cancellations > header {
+    flex-direction: column;
+  }
+  .order-progress-panel,
+  .order-history-card dl,
+  .order-item-prices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .order-item-booking {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .admin-order-search,
+  .admin-cancellation-filters label:nth-child(2) {
+    grid-column: auto;
+  }
+  .admin-order-filters,
+  .admin-cancellation-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-order-item > header,
+  .admin-order-card > header,
+  .admin-cancellation-card > header,
+  .admin-order-booking > header {
+    flex-direction: column;
+  }
   .account-sidebar nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2965,7 +3824,7 @@ select:focus-visible {
     padding: 12px;
   }
   .cart-item-image {
-    min-height: 95px;
+    height: 95px;
   }
   .cart-item h2 {
     font-size: 13px;

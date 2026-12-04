@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
@@ -134,5 +135,190 @@ test('checkout idempotency is unique per customer and safely rolls duplicate ins
     }),
     (error: unknown) =>
       error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
+  );
+});
+
+test('database allows supplier-level partial bookings and prevents duplicates per order item', async () => {
+  const providerIds = [randomUUID(), randomUUID()];
+  const orderItemId = randomUUID();
+  await assert.rejects(
+    prisma.$transaction(async (transaction) => {
+      const user = await transaction.user.create({
+        data: { fullName: 'Temporary booking lifecycle user' },
+      });
+      const providers = await Promise.all(
+        providerIds.map((id) =>
+          transaction.provider.create({
+            data: {
+              id,
+              displayName: `Temporary booking supplier ${id}`,
+              slug: `temporary-booking-${id}`,
+              status: 'ACTIVE',
+            },
+          }),
+        ),
+      );
+      const order = await transaction.order.create({
+        data: { userId: user.id, totalAmount: 500n, currencyCode: 'TOM' },
+      });
+      const item = await transaction.orderItem.create({
+        data: {
+          id: orderItemId,
+          orderId: order.id,
+          productType: 'TRIP_PACKAGE',
+          productTitleSnapshot: 'Temporary split booking',
+          productSnapshot: { title: 'Temporary split booking' },
+          quantity: 2,
+          unitPriceAmount: 250n,
+          lineTotalAmount: 500n,
+          currencyCode: 'TOM',
+        },
+      });
+
+      for (const provider of providers) {
+        await transaction.booking.create({
+          data: {
+            userId: user.id,
+            orderId: order.id,
+            orderItemId: item.id,
+            providerId: provider.id,
+            supplierKey: provider.id,
+            guestCount: item.quantity,
+            serviceSnapshot: { supplierId: provider.id },
+          },
+        });
+      }
+      await transaction.bookingEvent.create({
+        data: {
+          bookingId: (
+            await transaction.booking.findFirstOrThrow({
+              where: { orderItemId: item.id, providerId: providers[0]!.id },
+              select: { id: true },
+            })
+          ).id,
+          actorUserId: user.id,
+          type: 'STATUS_CHANGED',
+          previousStatus: 'PENDING',
+          newStatus: 'SUPPLIER_CONTACTED',
+        },
+      });
+
+      await transaction.booking.create({
+        data: {
+          userId: user.id,
+          orderId: order.id,
+          orderItemId: item.id,
+          providerId: providers[0]!.id,
+          supplierKey: providers[0]!.id,
+          guestCount: item.quantity,
+          serviceSnapshot: { supplierId: providers[0]!.id },
+        },
+      });
+    }),
+    (error: unknown) =>
+      error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
+  );
+});
+
+test('database enforces cancellation uniqueness, decision integrity, and audited staff attribution', async () => {
+  await assert.rejects(
+    prisma.$transaction(async (transaction) => {
+      const requester = await transaction.user.create({
+        data: { fullName: 'Temporary cancellation requester' },
+      });
+      const order = await transaction.order.create({
+        data: { userId: requester.id, totalAmount: 100n, currencyCode: 'TOM' },
+      });
+      const request = {
+        orderId: order.id,
+        requesterUserId: requester.id,
+        reason: 'Temporary integration cancellation reason',
+      };
+      await transaction.cancellationRequest.create({ data: request });
+      await transaction.cancellationRequest.create({ data: request });
+    }),
+    (error: unknown) =>
+      error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002',
+  );
+
+  await assert.rejects(
+    prisma.$transaction(async (transaction) => {
+      const requester = await transaction.user.create({
+        data: { fullName: 'Temporary invalid cancellation requester' },
+      });
+      const order = await transaction.order.create({
+        data: { userId: requester.id, totalAmount: 100n, currencyCode: 'TOM' },
+      });
+      await transaction.cancellationRequest.create({
+        data: {
+          orderId: order.id,
+          requesterUserId: requester.id,
+          status: 'APPROVED',
+          reason: 'Invalid decision record',
+        },
+      });
+    }),
+  );
+
+  const rollbackError = new Error('Rollback cancellation audit fixture');
+  await assert.rejects(
+    prisma.$transaction(async (transaction) => {
+      const requester = await transaction.user.create({
+        data: { fullName: 'Temporary audited cancellation requester' },
+      });
+      const administrator = await transaction.user.create({
+        data: { fullName: 'Temporary cancellation administrator' },
+      });
+      const order = await transaction.order.create({
+        data: { userId: requester.id, totalAmount: 100n, currencyCode: 'TOM' },
+      });
+      const request = await transaction.cancellationRequest.create({
+        data: {
+          orderId: order.id,
+          requesterUserId: requester.id,
+          reason: 'Temporary valid cancellation reason',
+        },
+      });
+      const decidedAt = new Date();
+      await transaction.cancellationRequest.update({
+        where: { id: request.id },
+        data: {
+          status: 'APPROVED',
+          decisionReason: 'Temporary administrative decision',
+          decidedByUserId: administrator.id,
+          decidedAt,
+        },
+      });
+      await transaction.orderEvent.create({
+        data: {
+          orderId: order.id,
+          actorUserId: administrator.id,
+          cancellationRequestId: request.id,
+          type: 'CANCELLATION_DECIDED',
+          note: 'Temporary administrative decision',
+        },
+      });
+
+      const persisted = await transaction.cancellationRequest.findUniqueOrThrow({
+        where: { id: request.id },
+        select: { status: true, decidedByUserId: true, decidedAt: true },
+      });
+      assert.equal(persisted.status, 'APPROVED');
+      assert.equal(persisted.decidedByUserId, administrator.id);
+      assert.equal(persisted.decidedAt?.toISOString(), decidedAt.toISOString());
+      assert.equal(
+        await transaction.orderEvent.count({
+          where: {
+            orderId: order.id,
+            actorUserId: administrator.id,
+            cancellationRequestId: request.id,
+            type: 'CANCELLATION_DECIDED',
+          },
+        }),
+        1,
+      );
+      throw rollbackError;
+    }),
+    (error: unknown) => error === rollbackError,
   );
 });

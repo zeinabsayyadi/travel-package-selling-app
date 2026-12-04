@@ -38,9 +38,19 @@ enum PackageStatus {
 
 enum BookingStatus {
   PENDING
+  SUPPLIER_CONTACTED
   CONFIRMED
+  REJECTED
   CANCELLED
+  FAILED
   COMPLETED
+}
+
+enum BookingEventType {
+  STATUS_CHANGED
+  NOTE_ADDED
+  SUPPLIER_REFERENCE_UPDATED
+  SUPPLIER_ASSIGNED
 }
 
 enum UserStatus {
@@ -77,19 +87,24 @@ enum OrderStatus {
   COMPLETED
 }
 
+enum OrderEventType {
+  STATUS_CHANGED
+  NOTE_ADDED
+  CANCELLATION_REQUESTED
+  CANCELLATION_DECIDED
+}
+
+enum CancellationRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum PaymentStatus {
   PENDING
   SUCCEEDED
   FAILED
   REFUNDED
-}
-
-enum FulfillmentStatus {
-  PENDING
-  CONFIRMED
-  FAILED
-  CANCELLED
-  COMPLETED
 }
 
 model Provider {
@@ -108,6 +123,7 @@ model Provider {
   packages            TravelPackage[]
   products            Product[]
   components          PackageComponent[]
+  bookings            Booking[]
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
 }
@@ -123,20 +139,24 @@ model Traveler {
 }
 
 model User {
-  id               String            @id @default(uuid()) @db.Uuid
-  fullName         String            @db.VarChar(160)
-  email            String?           @unique @db.VarChar(254)
-  phone            String?           @unique @db.VarChar(32)
-  passwordHash     String?           @db.VarChar(255)
-  status           UserStatus        @default(ACTIVE)
-  roles            UserRole[]
-  carts            Cart[]
-  orders           Order[]
-  checkoutRequests CheckoutRequest[]
-  bookings         Booking[]
-  authSessions     AuthSession[]
-  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
+  id                    String                @id @default(uuid()) @db.Uuid
+  fullName              String                @db.VarChar(160)
+  email                 String?               @unique @db.VarChar(254)
+  phone                 String?               @unique @db.VarChar(32)
+  passwordHash          String?               @db.VarChar(255)
+  status                UserStatus            @default(ACTIVE)
+  roles                 UserRole[]
+  carts                 Cart[]
+  orders                Order[]
+  checkoutRequests      CheckoutRequest[]
+  bookings              Booking[]
+  bookingEvents         BookingEvent[]
+  orderEvents           OrderEvent[]          @relation("OrderEventActor")
+  cancellationRequests  CancellationRequest[] @relation("CancellationRequester")
+  cancellationDecisions CancellationRequest[] @relation("CancellationDecider")
+  authSessions          AuthSession[]
+  createdAt             DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @db.Timestamptz(3)
 }
 
 model Role {
@@ -404,26 +424,54 @@ model ItineraryDay {
 }
 
 model Booking {
-  id                String            @id @default(uuid()) @db.Uuid
-  travelerId        String            @db.Uuid
-  packageId         String            @db.Uuid
-  status            BookingStatus     @default(PENDING)
-  guestCount        Int               @default(1)
-  quotedTotal       BigInt
-  currencyCode      String            @db.Char(3)
-  userId            String?           @db.Uuid
-  orderItemId       String?           @unique @db.Uuid
-  fulfillmentStatus FulfillmentStatus @default(PENDING)
-  user              User?             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  orderItem         OrderItem?        @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
-  traveler          Traveler          @relation(fields: [travelerId], references: [id], onDelete: Restrict)
-  travelPackage     TravelPackage     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  id                String         @id @default(uuid()) @db.Uuid
+  travelerId        String?        @db.Uuid
+  packageId         String?        @db.Uuid
+  status            BookingStatus  @default(PENDING)
+  guestCount        Int            @default(1)
+  quotedTotal       BigInt?
+  currencyCode      String?        @db.Char(3)
+  userId            String?        @db.Uuid
+  orderId           String?        @db.Uuid
+  orderItemId       String?        @db.Uuid
+  providerId        String?        @db.Uuid
+  supplierKey       String         @default("LEGACY") @db.VarChar(37)
+  supplierReference String?        @db.VarChar(200)
+  serviceSnapshot   Json?
+  user              User?          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order             Order?         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderItem         OrderItem?     @relation(fields: [orderItemId, orderId], references: [id, orderId], onDelete: Restrict)
+  provider          Provider?      @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  traveler          Traveler?      @relation(fields: [travelerId], references: [id], onDelete: Restrict)
+  travelPackage     TravelPackage? @relation(fields: [packageId], references: [id], onDelete: Restrict)
   guests            BookingGuest[]
-  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+  events            BookingEvent[]
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
 
+  @@unique([orderItemId, supplierKey])
   @@index([travelerId, createdAt])
   @@index([packageId, status])
+  @@index([userId, status, createdAt])
+  @@index([orderId, status, createdAt])
+  @@index([providerId, status, createdAt])
+}
+
+model BookingEvent {
+  id                String           @id @default(uuid()) @db.Uuid
+  bookingId         String           @db.Uuid
+  actorUserId       String?          @db.Uuid
+  type              BookingEventType
+  previousStatus    BookingStatus?
+  newStatus         BookingStatus?
+  note              String?          @db.Text
+  supplierReference String?          @db.VarChar(200)
+  booking           Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  actor             User?            @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId, createdAt])
+  @@index([actorUserId, createdAt])
 }
 
 model Cart {
@@ -453,17 +501,20 @@ model CartItem {
 }
 
 model Order {
-  id              String           @id @default(uuid()) @db.Uuid
-  userId          String           @db.Uuid
-  status          OrderStatus      @default(PENDING)
-  totalAmount     BigInt
-  currencyCode    String           @db.Char(3)
-  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items           OrderItem[]
-  payments        Payment[]
-  checkoutRequest CheckoutRequest?
-  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  id                   String                @id @default(uuid()) @db.Uuid
+  userId               String                @db.Uuid
+  status               OrderStatus           @default(PENDING)
+  totalAmount          BigInt
+  currencyCode         String                @db.Char(3)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items                OrderItem[]
+  bookings             Booking[]
+  payments             Payment[]
+  events               OrderEvent[]
+  cancellationRequests CancellationRequest[]
+  checkoutRequest      CheckoutRequest?
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -497,9 +548,10 @@ model OrderItem {
   lineTotalAmount          BigInt
   order                    Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
   product                  Product?    @relation(fields: [productId], references: [id], onDelete: Restrict)
-  booking                  Booking?
+  bookings                 Booking[]
   createdAt                DateTime    @default(now()) @db.Timestamptz(3)
 
+  @@unique([id, orderId])
   @@index([orderId])
   @@index([productId])
 }
@@ -518,6 +570,46 @@ model Payment {
 
   @@index([orderId, createdAt])
   @@index([status, createdAt])
+}
+
+model OrderEvent {
+  id                    String               @id @default(uuid()) @db.Uuid
+  orderId               String               @db.Uuid
+  actorUserId           String?              @db.Uuid
+  cancellationRequestId String?              @db.Uuid
+  type                  OrderEventType
+  previousStatus        OrderStatus?
+  newStatus             OrderStatus?
+  note                  String?              @db.Text
+  order                 Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor                 User?                @relation("OrderEventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  cancellationRequest   CancellationRequest? @relation(fields: [cancellationRequestId], references: [id], onDelete: Restrict)
+  createdAt             DateTime             @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([cancellationRequestId, createdAt])
+}
+
+model CancellationRequest {
+  id              String                    @id @default(uuid()) @db.Uuid
+  orderId         String                    @db.Uuid
+  requesterUserId String                    @db.Uuid
+  decidedByUserId String?                   @db.Uuid
+  status          CancellationRequestStatus @default(PENDING)
+  reason          String                    @db.VarChar(1000)
+  decisionReason  String?                   @db.VarChar(2000)
+  requestedAt     DateTime                  @default(now()) @db.Timestamptz(3)
+  decidedAt       DateTime?                 @db.Timestamptz(3)
+  order           Order                     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  requester       User                      @relation("CancellationRequester", fields: [requesterUserId], references: [id], onDelete: Restrict)
+  decidedBy       User?                     @relation("CancellationDecider", fields: [decidedByUserId], references: [id], onDelete: Restrict)
+  events          OrderEvent[]
+
+  @@index([orderId, requestedAt])
+  @@index([status, requestedAt])
+  @@index([requesterUserId, requestedAt])
+  @@index([decidedByUserId, decidedAt])
 }
 
 model SiteSetting {

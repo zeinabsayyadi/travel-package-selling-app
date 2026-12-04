@@ -6,8 +6,9 @@ schema. Phase 2 added authentication and role-based authorization. Phase 3
 adds destination, supplier, product, and trip-package catalogue APIs. Phase 4
 provides a Persian RTL storefront for browsing destinations and published
 products. Phase 5 adds customer accounts and a PostgreSQL-backed persistent
-cart. Checkout, orders, payment processing, booking, and supplier self-service
-remain future work.
+cart. Phase 6 adds transactional checkout, manually coordinated supplier
+bookings, customer order history/details, and administrative order management.
+Payment processing and supplier self-service remain future work.
 
 ## Requirements
 

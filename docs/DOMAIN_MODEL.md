@@ -67,5 +67,49 @@ fields are decimal JSON strings; see [`DATABASE.md`](DATABASE.md).
 | Destination | Active unless specified | Active and not archived                                  | Deactivate or archive; active children block either action |
 | Supplier    | Pending                 | Active and not archived                                  | Suspend or archive                                         |
 | Product     | Draft                   | Published, not archived, active supplier and destination | Unpublish or archive                                       |
+| Booking     | Pending                 | Owner sees safe progress only                            | Retained with its status audit history                     |
 
 No catalogue endpoint hard-deletes products, suppliers, or destinations.
+
+## Booking and supplier coordination
+
+Each supported checked-out order item creates one pending booking for each
+distinct supplier represented in its immutable snapshot. Trip-package
+components with no explicit supplier are coordinated through the package's
+primary supplier. Flight bookings use the flight product's supplier.
+Accommodation and activity items do not create bookings because checkout does
+not support them.
+
+Supplier bookings progress independently. Staff may move a pending booking to
+supplier-contacted, rejected, cancelled, or failed; a supplier-contacted
+booking may be explicitly confirmed, rejected, cancelled, or failed. Confirmed
+bookings may be cancelled, and failed bookings may be returned to pending for
+an explicit retry. Rejected and cancelled bookings are terminal. Each mutation
+records the authenticated staff actor and timestamp in `BookingEvent`.
+
+Payment status does not gate booking processing and is never changed by a
+booking action. This permits manual coordination before payment exists; staff
+must review order and payment status separately. Customer booking responses
+omit supplier identity/contact data, private notes, supplier references, and
+administrative audit metadata.
+
+## Order operations and cancellation requests
+
+Order status is independent from payment and booking status. Staff may move
+`PENDING` orders to `CONFIRMED` or (after an approved cancellation request)
+`CANCELLED`; `CONFIRMED` orders may move to `CANCELLED` or `COMPLETED`.
+Completion requires at least one booking for every order item and every such
+booking to be `CONFIRMED` or `COMPLETED`. `CANCELLED` and `COMPLETED` are
+terminal. Every status change records its previous/new status, actor, and
+timestamp in `OrderEvent`; order changes never mark payments paid or mutate
+booking states.
+
+Customers may request cancellation for their own `PENDING` or `CONFIRMED`
+order. There may be one pending request per order; a rejected request may be
+resubmitted, but an approved one may not. Staff explicitly approve or reject
+each request, with a required reason and decision actor/time. Approval does not
+change the order, cancel supplier reservations, or issue a refund. Cancellation
+request and order audit records are retained. Internal order notes are stored
+as `NOTE_ADDED` order events and returned only from staff endpoints protected
+by the notes permission; customer responses omit all order events and decision
+metadata.

@@ -40,6 +40,12 @@ export interface CheckoutOrderView {
     currencyCode: string;
     lineTotalAmount: string;
   }>;
+  bookings: Array<{
+    id: string;
+    status: 'PENDING' | 'SUPPLIER_CONTACTED' | 'CONFIRMED' | 'UNAVAILABLE' | 'CANCELLED';
+    productTitle: string;
+    participantCount: number;
+  }>;
 }
 
 async function parseCart(response: Response): Promise<CartView> {

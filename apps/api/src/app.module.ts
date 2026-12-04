@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { CartModule } from './cart/cart.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { CheckoutModule } from './checkout/checkout.module.js';
 import { AuthorizationModule } from './authorization/authorization.module.js';
 import { validateEnvironment } from './config/environment.js';
@@ -14,6 +15,7 @@ import { ProductsModule } from './products/products.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { UsersModule } from './users/users.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 
 @Module({
   imports: [
@@ -32,7 +34,9 @@ import { UsersModule } from './users/users.module.js';
     AuthorizationModule,
     AuthModule,
     CartModule,
+    BookingsModule,
     CheckoutModule,
+    OrdersModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

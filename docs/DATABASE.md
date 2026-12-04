@@ -66,10 +66,20 @@ the deployment environment, not source control.
   deletes to a purchased item's snapshot and monetary fields. `CheckoutRequest`
   stores a customer-scoped idempotency key and request hash linked uniquely to
   the created order, preventing duplicate orders on retried checkout requests.
-- `Booking` retains the earlier traveler/package relationship and can also link
-  to a user and order item. Fulfillment status is separate from payment status.
-  `Payment` stores payment attempts and provider references, but no payment
-  processing is implemented.
+  `OrderEvent` records order-status and cancellation-request audit events, and
+  stores private staff notes. `CancellationRequest` records customer reasons,
+  staff decisions, actors, and timestamps; a partial unique index allows at
+  most one pending request per order, and check constraints keep decision
+  metadata consistent with its status.
+- `Booking` retains optional traveler/package links for legacy rows and links
+  supported checkout bookings to their customer, order item, and supplier. A
+  package can create separate supplier bookings for its package provider and
+  component suppliers, allowing partial fulfilment per supplier. The single
+  booking lifecycle includes `PENDING`, `SUPPLIER_CONTACTED`, `CONFIRMED`,
+  `REJECTED`, `CANCELLED`, `FAILED`, and legacy `COMPLETED`; `BookingEvent`
+  records each status change, internal note, supplier reference, and actor.
+  Payment and order statuses remain independent. `Payment` stores payment
+  attempts and provider references; no payment processing is implemented.
 - `SiteSetting` and `Banner` provide data structures for site configuration
   and homepage promotion.
 - Related catalog records use restrictive deletion where history matters and
@@ -152,12 +162,13 @@ suppliers. Administrative supplier contacts, notes, and package supplier costs
 remain behind staff permissions. Images are external URL metadata; the API does
 not accept file uploads.
 
-The cart and transactional checkout are implemented for supported trip
-packages and flights. Checkout creates pending orders with immutable item
-snapshots; payment processing, booking workflows, customer order history,
-administrative order tools, and supplier portal remain future work. `Traveler`
-and `Booking` remain for compatibility with the initial migration; new
-customer/order relations use `User`, `Order`, and `OrderItem`.
+The cart, transactional checkout, customer order history/details, booking
+status display, manual supplier coordination, and administrative order
+management are implemented for supported trip packages and flights. Checkout
+creates pending orders, immutable item snapshots, and pending supplier bookings
+atomically. Payment processing and supplier portal remain future work.
+`Traveler` and the legacy booking fields remain nullable for compatibility
+with existing records.
 
 Phase 3 adds one additive migration. Apply committed migrations with
 `corepack pnpm db:deploy`; development workflows must not reset the application
